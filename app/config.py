@@ -8,6 +8,10 @@ class Settings:
         "DATABASE_URL", "postgresql://pyflow:pyflow@localhost:5432/pyflow"
     )
     redis_url: str = os.getenv("REDIS_URL", "redis://localhost:6379/0")
+    alert_webhook_url: str = os.getenv("ALERT_WEBHOOK_URL", "")
+    alert_email_to: str = os.getenv("ALERT_EMAIL_TO", "")
+    smtp_host: str = os.getenv("SMTP_HOST", "")
+    smtp_port: int = int(os.getenv("SMTP_PORT", "587"))
 
 
 settings = Settings()

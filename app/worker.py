@@ -3,7 +3,9 @@ from contextlib import redirect_stderr, redirect_stdout
 import io
 import signal
 import time
+from typing import Callable, Optional
 from sqlalchemy.orm import sessionmaker
+from app.alerts import send_failure_alert
 from app.config import settings
 from app.dag import DAG
 from app.db import SessionLocal, init_db
@@ -13,13 +15,22 @@ from app.registry import load_dags, sync_dags_to_db
 from app.scheduler import enqueue_ready_tasks
 
 
+def compute_backoff(base_delay: float, attempt: int) -> float:
+    """Exponential backoff formula: base * (2 ^ attempt)."""
+    return base_delay * (2**attempt)
+
+
 def execute_task_job(
     job: dict,
     dags: dict[str, DAG],
     queue,
     session_factory: sessionmaker = SessionLocal,
+    sleep_fn: Callable[[float], None] = time.sleep,
+    alert_fn: Optional[Callable] = None,
 ) -> bool:
     db = session_factory()
+    alert_handler = alert_fn or send_failure_alert
+
     try:
         task_run = db.get(TaskRunModel, job["task_run_id"])
         dag = dags.get(job["dag_id"])
@@ -68,8 +79,12 @@ def execute_task_job(
                 )
 
             task_run.status = TaskStatus.SUCCESS.value
+            task_run.error = None
             task_run.finished_at = utcnow()
             db.commit()
+
+            enqueue_ready_tasks(db, job["dag_run_id"], dag, queue)
+            return True
         except Exception as exc:
             output = buf.getvalue().strip()
             if output:
@@ -81,11 +96,38 @@ def execute_task_job(
                             message=line,
                         )
                     )
+
+            total_allowed = 1 + task_run.max_retries
+            if task_run.attempt <= task_run.max_retries:
+                delay = compute_backoff(task.retry_delay, task_run.attempt)
+                task_run.status = TaskStatus.RETRYING.value
+                task_run.error = str(exc)
+                db.add(
+                    TaskLogModel(
+                        task_run_id=task_run.id,
+                        level="WARNING",
+                        message=(
+                            f"Task '{task.task_id}' failed (attempt {task_run.attempt}/"
+                            f"{total_allowed}): {exc}. Retrying in {delay:.2f}s"
+                        ),
+                    )
+                )
+                db.commit()
+
+                if delay > 0:
+                    sleep_fn(delay)
+                queue.push(job)
+                return True
+
+            # Retries exhausted -> mark failed and fire alert
             db.add(
                 TaskLogModel(
                     task_run_id=task_run.id,
                     level="ERROR",
-                    message=f"Task '{task.task_id}' failed: {exc}",
+                    message=(
+                        f"Task '{task.task_id}' failed permanently after "
+                        f"{task_run.attempt} attempt(s): {exc}"
+                    ),
                 )
             )
             task_run.status = TaskStatus.FAILED.value
@@ -93,8 +135,15 @@ def execute_task_job(
             task_run.finished_at = utcnow()
             db.commit()
 
-        enqueue_ready_tasks(db, job["dag_run_id"], dag, queue)
-        return True
+            alert_handler(
+                dag_id=dag.dag_id,
+                dag_run_id=job["dag_run_id"],
+                task_id=task.task_id,
+                attempt=task_run.attempt,
+                error=str(exc),
+            )
+            enqueue_ready_tasks(db, job["dag_run_id"], dag, queue)
+            return True
     finally:
         db.close()
 
@@ -104,11 +153,20 @@ def process_one(
     dags: dict[str, DAG],
     session_factory: sessionmaker = SessionLocal,
     timeout: int = 1,
+    sleep_fn: Callable[[float], None] = time.sleep,
+    alert_fn: Optional[Callable] = None,
 ) -> bool:
     job = queue.pop(timeout=timeout)
     if job is None:
         return False
-    return execute_task_job(job, dags, queue, session_factory=session_factory)
+    return execute_task_job(
+        job,
+        dags,
+        queue,
+        session_factory=session_factory,
+        sleep_fn=sleep_fn,
+        alert_fn=alert_fn,
+    )
 
 
 def run_worker_forever(max_workers: int = 4) -> None:
@@ -137,7 +195,6 @@ def run_worker_forever(max_workers: int = 4) -> None:
             if job is None:
                 continue
             pool.submit(execute_task_job, job, dags, queue, SessionLocal)
-            # Reload dags periodically or keep loop responsive
             time.sleep(0.01)
 
 

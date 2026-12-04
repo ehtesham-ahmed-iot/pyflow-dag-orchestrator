@@ -7,6 +7,10 @@ from app.models import DagModel, DagRunModel, RunStatus, TaskRunModel, TaskStatu
 from app.resolver import topological_sort
 
 
+class DagPausedError(RuntimeError):
+    """Raised when trying to trigger a paused DAG."""
+
+
 def ensure_dag_record(db: Session, dag: DAG) -> DagModel:
     row = db.get(DagModel, dag.dag_id)
     if row is None:
@@ -21,6 +25,26 @@ def ensure_dag_record(db: Session, dag: DAG) -> DagModel:
     return row
 
 
+def pause_dag(db: Session, dag_id: str) -> DagModel:
+    row = db.get(DagModel, dag_id)
+    if row is None:
+        raise ValueError(f"DAG '{dag_id}' not found")
+    row.is_paused = True
+    db.commit()
+    db.refresh(row)
+    return row
+
+
+def resume_dag(db: Session, dag_id: str) -> DagModel:
+    row = db.get(DagModel, dag_id)
+    if row is None:
+        raise ValueError(f"DAG '{dag_id}' not found")
+    row.is_paused = False
+    db.commit()
+    db.refresh(row)
+    return row
+
+
 def create_dag_run(
     db: Session,
     dag: DAG,
@@ -32,7 +56,7 @@ def create_dag_run(
     order = topological_sort(dag)
     dag_row = ensure_dag_record(db, dag)
     if dag_row.is_paused:
-        raise RuntimeError(f"DAG '{dag.dag_id}' is paused")
+        raise DagPausedError(f"DAG '{dag.dag_id}' is paused")
 
     run_id = uuid.uuid4().hex[:12]
     exec_dt = execution_date or utcnow()
