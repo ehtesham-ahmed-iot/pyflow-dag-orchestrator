@@ -8,8 +8,12 @@ dag = DAG(
 
 
 @dag.task("fetch_orders")
-def fetch_orders():
-    print("Fetching orders from store DB...")
+def fetch_orders(context=None):
+    exec_date = context.get("execution_date") if context else None
+    if exec_date:
+        print(f"Fetching orders from store DB for {exec_date}...")
+    else:
+        print("Fetching orders from store DB...")
     return {"orders": 120}
 
 
