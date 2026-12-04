@@ -16,6 +16,22 @@ services:
     volumes:
       - .:/app
 
+  worker:
+    build: .
+    container_name: pyflow_worker
+    command: python -m app.worker
+    environment:
+      APP_ENV: dev
+      DATABASE_URL: postgresql://pyflow:pyflow@postgres:5432/pyflow
+      REDIS_URL: redis://redis:6379/0
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    volumes:
+      - .:/app
+
   postgres:
     image: postgres:16-alpine
     container_name: pyflow_postgres
