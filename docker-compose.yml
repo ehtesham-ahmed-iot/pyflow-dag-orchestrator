@@ -32,6 +32,19 @@ services:
     volumes:
       - .:/app
 
+  frontend:
+    build: ./frontend
+    container_name: pyflow_frontend
+    ports:
+      - "5173:5173"
+    environment:
+      VITE_API_URL: http://localhost:8000
+    depends_on:
+      - api
+    volumes:
+      - ./frontend:/app
+      - /app/node_modules
+
   postgres:
     image: postgres:16-alpine
     container_name: pyflow_postgres
