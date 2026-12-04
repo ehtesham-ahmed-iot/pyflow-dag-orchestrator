@@ -1,0 +1,15 @@
+[build-system]
+requires = ["setuptools>=68.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "pyflow-orchestrator"
+version = "0.1.0"
+description = "Lightweight workflow orchestration platform with DAG scheduling"
+requires-python = ">=3.11"
+
+[project.scripts]
+pyflow = "app.cli:main"
+
+[tool.setuptools.packages.find]
+include = ["app*", "dags*"]
