@@ -1,4 +1,4 @@
-import { useMemo } from "react";
+import { useEffect, useMemo } from "react";
 import {
   Background,
   Controls,
@@ -6,6 +6,8 @@ import {
   MarkerType,
   Position,
   ReactFlow,
+  useEdgesState,
+  useNodesState,
 } from "@xyflow/react";
 import { GitBranch } from "lucide-react";
 import { EmptyState } from "./UiPrimitives";
@@ -116,14 +118,60 @@ function DagTaskNode({ data }) {
 
 const NODE_TYPES = { taskNode: DagTaskNode };
 
+function ReactFlowCanvas({
+  computedNodes,
+  computedEdges,
+  selectedTaskId,
+  onSelectTask,
+}) {
+  const [nodes, setNodes, onNodesChange] = useNodesState(computedNodes);
+  const [edges, setEdges, onEdgesChange] = useEdgesState(computedEdges);
+
+  useEffect(() => {
+    setNodes((prev) => {
+      const prevById = new Map(prev.map((n) => [n.id, n]));
+      return computedNodes.map((next) => {
+        const existing = prevById.get(next.id);
+        return existing
+          ? { ...existing, position: next.position, data: next.data }
+          : next;
+      });
+    });
+    setEdges(computedEdges);
+  }, [computedNodes, computedEdges, setNodes, setEdges]);
+
+  return (
+    <ReactFlow
+      nodes={nodes}
+      edges={edges}
+      onNodesChange={onNodesChange}
+      onEdgesChange={onEdgesChange}
+      nodeTypes={NODE_TYPES}
+      fitView
+      fitViewOptions={{ padding: 0.24 }}
+      nodesConnectable={false}
+      elementsSelectable={true}
+      onNodeClick={(_event, node) =>
+        onSelectTask(selectedTaskId === node.id ? null : node.id)
+      }
+      proOptions={{ hideAttribution: true }}
+    >
+      <Background gap={20} size={1} color="var(--border)" />
+      <Controls showInteractive={false} />
+    </ReactFlow>
+  );
+}
+
 export default function DagGraph({
   dagDetail,
   activeRun,
   selectedTaskId,
   onSelectTask,
 }) {
-  const { nodes, edges } = useMemo(() => {
-    if (!dagDetail || !dagDetail.tasks) return { nodes: [], edges: [] };
+  const { computedNodes, computedEdges } = useMemo(() => {
+    if (!dagDetail || !dagDetail.tasks) {
+      return { computedNodes: [], computedEdges: [] };
+    }
 
     const layers = dagDetail.layers || [dagDetail.tasks.map((t) => t.task_id)];
     const dagTaskDefById = {};
@@ -208,7 +256,7 @@ export default function DagGraph({
       }
     }
 
-    return { nodes: builtNodes, edges: builtEdges };
+    return { computedNodes: builtNodes, computedEdges: builtEdges };
   }, [dagDetail, activeRun, selectedTaskId]);
 
   if (!dagDetail) {
@@ -250,23 +298,13 @@ export default function DagGraph({
           borderColor: "var(--border)",
         }}
       >
-        <ReactFlow
+        <ReactFlowCanvas
           key={dagDetail.dag_id}
-          nodes={nodes}
-          edges={edges}
-          nodeTypes={NODE_TYPES}
-          fitView
-          fitViewOptions={{ padding: 0.24 }}
-          nodesConnectable={false}
-          elementsSelectable={true}
-          onNodeClick={(_event, node) =>
-            onSelectTask(selectedTaskId === node.id ? null : node.id)
-          }
-          proOptions={{ hideAttribution: true }}
-        >
-          <Background gap={20} size={1} color="var(--border)" />
-          <Controls showInteractive={false} />
-        </ReactFlow>
+          computedNodes={computedNodes}
+          computedEdges={computedEdges}
+          selectedTaskId={selectedTaskId}
+          onSelectTask={onSelectTask}
+        />
       </div>
     </div>
   );
