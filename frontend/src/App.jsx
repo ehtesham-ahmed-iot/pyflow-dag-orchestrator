@@ -1,12 +1,35 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { api } from "./api";
+import Sidebar from "./components/Sidebar";
+import TopBar from "./components/TopBar";
+import { SkeletonCard, SkeletonTable, ToastContainer } from "./components/UiPrimitives";
 import DagList from "./components/DagList";
 import GanttChart from "./components/GanttChart";
 import MetricsPanel from "./components/MetricsPanel";
 import RunHistory from "./components/RunHistory";
 import TaskLogs from "./components/TaskLogs";
 
+const PAGE_TITLES = {
+  overview: "Overview",
+  dags: "DAGs",
+  runs: "Runs",
+  alerts: "Alerts",
+  settings: "Settings",
+};
+
 export default function App() {
+  const [activePage, setActivePage] = useState("overview");
+  const [theme, setTheme] = useState(() => {
+    try {
+      return localStorage.getItem("pyflow-theme") || "dark";
+    } catch {
+      return "dark";
+    }
+  });
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [searchQuery, setSearchQuery] = useState("");
+  const [pollIntervalMs, setPollIntervalMs] = useState(1500);
+
   const [dags, setDags] = useState([]);
   const [selectedDagId, setSelectedDagId] = useState(null);
   const [runs, setRuns] = useState([]);
@@ -15,172 +38,255 @@ export default function App() {
   const [selectedTaskId, setSelectedTaskId] = useState(null);
   const [logs, setLogs] = useState([]);
   const [metrics, setMetrics] = useState(null);
-  const [error, setError] = useState("");
+  const [isLoading, setIsLoading] = useState(true);
+  const [isRefreshing, setIsRefreshing] = useState(false);
+  const [isConnected, setIsConnected] = useState(true);
+  const [toasts, setToasts] = useState([]);
 
-  const loadOverview = useCallback(async () => {
+  useEffect(() => {
+    document.documentElement.setAttribute("data-theme", theme);
     try {
-      const [dagRes, runRes, metricsRes] = await Promise.all([
-        api.getDags(),
-        api.getRuns(selectedDagId),
-        api.getMetrics(),
-      ]);
-
-      setDags(dagRes.dags);
-      setRuns(runRes.runs);
-      setMetrics(metricsRes);
-
-      if (!selectedDagId && dagRes.dags.length > 0) {
-        setSelectedDagId(dagRes.dags[0].dag_id);
-      }
-
-      if (runRes.runs.length > 0) {
-        const stillExists = runRes.runs.some((r) => r.run_id === selectedRunId);
-        if (!selectedRunId || !stillExists) {
-          setSelectedRunId(runRes.runs[0].run_id);
-        }
-      } else {
-        setSelectedRunId(null);
-        setSelectedRun(null);
-        setLogs([]);
-      }
-    } catch (err) {
-      setError(err.message);
+      localStorage.setItem("pyflow-theme", theme);
+    } catch {
+      // ignore storage errors
     }
-  }, [selectedDagId, selectedRunId]);
+  }, [theme]);
+
+  const addToast = useCallback((title, message = "", type = "success") => {
+    const id = `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
+    setToasts((prev) => [...prev.slice(-3), { id, title, message, type }]);
+    setTimeout(() => {
+      setToasts((prev) => prev.filter((t) => t.id !== id));
+    }, 4000);
+  }, []);
+
+  const dismissToast = useCallback((id) => {
+    setToasts((prev) => prev.filter((t) => t.id !== id));
+  }, []);
+
+  const loadAll = useCallback(
+    async (manual = false) => {
+      if (manual) setIsRefreshing(true);
+      try {
+        const [dagRes, runRes, metricsRes] = await Promise.all([
+          api.getDags(),
+          api.getRuns(null, 100),
+          api.getMetrics(),
+        ]);
+
+        setDags(dagRes.dags || []);
+        setRuns(runRes.runs || []);
+        setMetrics(metricsRes);
+        setIsConnected(true);
+
+        setSelectedDagId((prev) => {
+          if (prev && (dagRes.dags || []).some((d) => d.dag_id === prev)) return prev;
+          return dagRes.dags?.[0]?.dag_id || null;
+        });
+
+        setSelectedRunId((prev) => {
+          const allRuns = runRes.runs || [];
+          if (prev && allRuns.some((r) => r.run_id === prev)) return prev;
+          return allRuns[0]?.run_id || null;
+        });
+      } catch (err) {
+        setIsConnected(false);
+        if (manual) addToast("Connection error", err.message, "error");
+      } finally {
+        setIsLoading(false);
+        if (manual) setIsRefreshing(false);
+      }
+    },
+    [addToast]
+  );
 
   const loadRunDetails = useCallback(async () => {
-    if (!selectedRunId) return;
+    if (!selectedRunId) {
+      setSelectedRun(null);
+      setLogs([]);
+      return;
+    }
     try {
       const [runData, logData] = await Promise.all([
         api.getRun(selectedRunId),
         api.getRunLogs(selectedRunId, selectedTaskId),
       ]);
       setSelectedRun(runData);
-      setLogs(logData.logs);
-    } catch (err) {
-      setError(err.message);
+      setLogs(logData.logs || []);
+    } catch {
+      // handled on next poll
     }
   }, [selectedRunId, selectedTaskId]);
 
   useEffect(() => {
-    loadOverview();
-  }, [loadOverview]);
+    loadAll(false);
+  }, [loadAll]);
 
   useEffect(() => {
     loadRunDetails();
   }, [loadRunDetails]);
 
-  // Poll every 1.5s so live running tasks update automatically
   useEffect(() => {
+    if (!pollIntervalMs) return undefined;
     const timer = setInterval(() => {
-      loadOverview();
+      loadAll(false);
       loadRunDetails();
-    }, 1500);
+    }, pollIntervalMs);
     return () => clearInterval(timer);
-  }, [loadOverview, loadRunDetails]);
+  }, [loadAll, loadRunDetails, pollIntervalMs]);
 
   async function handleTrigger(dagId) {
-    setError("");
     try {
       const created = await api.triggerDag(dagId);
       setSelectedDagId(dagId);
       setSelectedRunId(created.run_id);
       setSelectedTaskId(null);
-      await loadOverview();
+      addToast("DAG triggered", `${dagId} run ${created.run_id} started`, "success");
+      await loadAll(false);
       await loadRunDetails();
     } catch (err) {
-      setError(err.message);
+      addToast("Trigger failed", err.message, "error");
     }
   }
 
   async function handleTogglePause(dag) {
-    setError("");
     try {
       if (dag.is_paused) {
         await api.resumeDag(dag.dag_id);
+        addToast("DAG resumed", `${dag.dag_id} can now be triggered`, "success");
       } else {
         await api.pauseDag(dag.dag_id);
+        addToast("DAG paused", `${dag.dag_id} triggers are now paused`, "warning");
       }
-      await loadOverview();
+      await loadAll(false);
     } catch (err) {
-      setError(err.message);
+      addToast("Action failed", err.message, "error");
     }
   }
 
   async function handleBackfill(dagId, start, end) {
-    setError("");
     try {
       const res = await api.backfillDag(dagId, start, end);
       if (res.runs && res.runs.length > 0) {
         setSelectedRunId(res.runs[0].run_id);
       }
-      await loadOverview();
+      addToast(
+        "Backfill started",
+        `Created ${res.count} run(s) for ${dagId} (${start} to ${end})`,
+        "success"
+      );
+      await loadAll(false);
+      await loadRunDetails();
     } catch (err) {
-      setError(err.message);
+      addToast("Backfill failed", err.message, "error");
     }
   }
 
+  const derivedAlerts = useMemo(() => {
+    const items = [];
+    for (const run of runs) {
+      for (const task of run.tasks || []) {
+        if (task.status === "failed" || (task.error && task.attempt > 0)) {
+          items.push({
+            id: `${run.run_id}-${task.id}`,
+            dag_id: run.dag_id,
+            run_id: run.run_id,
+            task_id: task.task_id,
+            status: task.status,
+            attempt: task.attempt,
+            max_retries: task.max_retries,
+            error: task.error || "Task execution failed",
+            timestamp: task.finished_at || task.started_at || run.started_at,
+          });
+        }
+      }
+    }
+    return items;
+  }, [runs]);
+
+  const runningCount = useMemo(
+    () => runs.filter((r) => r.status === "running" || r.status === "queued").length,
+    [runs]
+  );
+
   return (
-    <div>
-      <header className="topbar">
-        <div>
-          <h1>PyFlow Orchestrator</h1>
-          <div className="topbar-sub">
-            DAG Scheduling, Retries, Backfills & Operations Console
-          </div>
-        </div>
-        <button className="btn" onClick={loadOverview}>
-          Refresh
-        </button>
-      </header>
+    <div className="min-h-screen flex bg-[var(--bg-app)] text-[var(--text-primary)]">
+      <Sidebar
+        activePage={activePage}
+        onNavigate={setActivePage}
+        alertCount={derivedAlerts.filter((a) => a.status === "failed").length}
+        runningCount={runningCount}
+        mobileOpen={mobileMenuOpen}
+        onCloseMobile={() => setMobileMenuOpen(false)}
+      />
 
-      <main className="container">
-        {error && (
-          <div className="banner-error">
-            <span>{error}</span>
-            <button className="btn" onClick={() => setError("")}>
-              Dismiss
-            </button>
-          </div>
-        )}
-
-        <MetricsPanel metrics={metrics} />
-
-        <div className="grid-2">
-          <DagList
-            dags={dags}
-            selectedDagId={selectedDagId}
-            onSelect={(id) => {
-              setSelectedDagId(id);
-              setSelectedRunId(null);
-              setSelectedTaskId(null);
-            }}
-            onTrigger={handleTrigger}
-            onTogglePause={handleTogglePause}
-            onBackfill={handleBackfill}
-          />
-          <RunHistory
-            runs={runs}
-            selectedRunId={selectedRunId}
-            onSelectRun={(id) => {
-              setSelectedRunId(id);
-              setSelectedTaskId(null);
-            }}
-          />
-        </div>
-
-        <GanttChart
-          run={selectedRun}
-          selectedTaskId={selectedTaskId}
-          onSelectTask={setSelectedTaskId}
+      <div className="flex-1 flex flex-col min-w-0">
+        <TopBar
+          pageTitle={PAGE_TITLES[activePage] || "PyFlow"}
+          searchQuery={searchQuery}
+          onSearchChange={setSearchQuery}
+          isConnected={isConnected}
+          isRefreshing={isRefreshing}
+          onRefresh={() => {
+            loadAll(true);
+            loadRunDetails();
+          }}
+          theme={theme}
+          onToggleTheme={() => setTheme((t) => (t === "dark" ? "light" : "dark"))}
+          onOpenMobileMenu={() => setMobileMenuOpen(true)}
         />
 
-        <TaskLogs
-          logs={logs}
-          taskFilter={selectedTaskId}
-          onClearFilter={() => setSelectedTaskId(null)}
-        />
-      </main>
+        <main className="flex-1 p-4 sm:p-6 max-w-7xl w-full mx-auto space-y-5">
+          {isLoading ? (
+            <div className="space-y-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                <SkeletonCard />
+                <SkeletonCard />
+                <SkeletonCard />
+                <SkeletonCard />
+              </div>
+              <SkeletonTable rows={5} />
+            </div>
+          ) : (
+            <div className="space-y-5">
+              <MetricsPanel metrics={metrics} />
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+                <DagList
+                  dags={dags}
+                  selectedDagId={selectedDagId}
+                  onSelect={(id) => {
+                    setSelectedDagId(id);
+                    setSelectedTaskId(null);
+                  }}
+                  onTrigger={handleTrigger}
+                  onTogglePause={handleTogglePause}
+                  onBackfill={handleBackfill}
+                />
+                <RunHistory
+                  runs={runs}
+                  selectedRunId={selectedRunId}
+                  onSelectRun={(id) => {
+                    setSelectedRunId(id);
+                    setSelectedTaskId(null);
+                  }}
+                />
+              </div>
+              <GanttChart
+                run={selectedRun}
+                selectedTaskId={selectedTaskId}
+                onSelectTask={setSelectedTaskId}
+              />
+              <TaskLogs
+                logs={logs}
+                taskFilter={selectedTaskId}
+                onClearFilter={() => setSelectedTaskId(null)}
+              />
+            </div>
+          )}
+        </main>
+      </div>
+
+      <ToastContainer toasts={toasts} onDismiss={dismissToast} />
     </div>
   );
 }

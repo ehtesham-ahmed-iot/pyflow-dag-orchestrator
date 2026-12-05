@@ -13,8 +13,13 @@ async function request(path, options = {}) {
 }
 
 export const api = {
+  getApiBase: () => API_BASE,
+  getRoot: () => request("/"),
+  getHealth: () => request("/health"),
   getDags: () => request("/dags"),
   getDag: (dagId) => request(`/dags/${dagId}`),
+  registerDag: (payload) =>
+    request("/dags", { method: "POST", body: JSON.stringify(payload) }),
   triggerDag: (dagId) => request(`/dags/${dagId}/trigger`, { method: "POST" }),
   pauseDag: (dagId) => request(`/dags/${dagId}/pause`, { method: "POST" }),
   resumeDag: (dagId) => request(`/dags/${dagId}/resume`, { method: "POST" }),
@@ -23,8 +28,13 @@ export const api = {
       method: "POST",
       body: JSON.stringify({ start_date: startDate, end_date: endDate }),
     }),
-  getRuns: (dagId) =>
-    request(dagId ? `/runs?dag_id=${encodeURIComponent(dagId)}` : "/runs"),
+  getRuns: (dagId, limit = 100) => {
+    const params = new URLSearchParams();
+    if (dagId) params.set("dag_id", dagId);
+    if (limit) params.set("limit", String(limit));
+    const q = params.toString();
+    return request(q ? `/runs?${q}` : "/runs");
+  },
   getRun: (runId) => request(`/runs/${runId}`),
   getRunLogs: (runId, taskId) => {
     const q = taskId ? `?task_id=${encodeURIComponent(taskId)}` : "";

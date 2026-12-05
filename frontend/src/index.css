@@ -1,320 +1,172 @@
-:root {
-  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-  color: #1e293b;
-  background-color: #f8fafc;
+@import "@fontsource/inter/400.css";
+@import "@fontsource/inter/500.css";
+@import "@fontsource/inter/600.css";
+@import "@fontsource/inter/700.css";
+@import "@xyflow/react/dist/style.css";
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root,
+[data-theme="dark"] {
+  color-scheme: dark;
+  --bg-app: #0b0f17;
+  --bg-surface: #111827;
+  --bg-elevated: #172033;
+  --bg-subtle: #0f1624;
+  --bg-hover: #1e293b;
+  --bg-terminal: #070a10;
+
+  --border: #1f2937;
+  --border-strong: #334155;
+
+  --text-primary: #f1f5f9;
+  --text-secondary: #94a3b8;
+  --text-muted: #64748b;
+
+  --brand: #6366f1;
+  --brand-hover: #4f46e5;
+  --brand-soft: rgba(99, 102, 241, 0.16);
+  --brand-fg: #ffffff;
+
+  --status-success: #10b981;
+  --status-success-bg: rgba(16, 185, 129, 0.14);
+  --status-failed: #ef4444;
+  --status-failed-bg: rgba(239, 68, 68, 0.14);
+  --status-running: #3b82f6;
+  --status-running-bg: rgba(59, 130, 246, 0.16);
+  --status-ready: #f59e0b;
+  --status-ready-bg: rgba(245, 158, 11, 0.15);
+  --status-waiting: #64748b;
+  --status-waiting-bg: rgba(100, 116, 139, 0.16);
+
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 14px;
+
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.35);
+  --shadow-md: 0 8px 24px rgba(0, 0, 0, 0.45);
+  --shadow-drawer: -12px 0 36px rgba(0, 0, 0, 0.55);
+
+  --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+
+[data-theme="light"] {
+  color-scheme: light;
+  --bg-app: #f8fafc;
+  --bg-surface: #ffffff;
+  --bg-elevated: #f1f5f9;
+  --bg-subtle: #f8fafc;
+  --bg-hover: #eef2ff;
+  --bg-terminal: #0f172a;
+
+  --border: #e2e8f0;
+  --border-strong: #cbd5e1;
+
+  --text-primary: #0f172a;
+  --text-secondary: #475569;
+  --text-muted: #64748b;
+
+  --brand: #4f46e5;
+  --brand-hover: #4338ca;
+  --brand-soft: rgba(79, 70, 229, 0.1);
+  --brand-fg: #ffffff;
+
+  --status-success: #059669;
+  --status-success-bg: rgba(16, 185, 129, 0.12);
+  --status-failed: #dc2626;
+  --status-failed-bg: rgba(239, 68, 68, 0.12);
+  --status-running: #2563eb;
+  --status-running-bg: rgba(59, 130, 246, 0.12);
+  --status-ready: #d97706;
+  --status-ready-bg: rgba(245, 158, 11, 0.14);
+  --status-waiting: #64748b;
+  --status-waiting-bg: rgba(100, 116, 139, 0.12);
+
+  --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.06);
+  --shadow-md: 0 8px 24px rgba(15, 23, 42, 0.08);
+  --shadow-drawer: -12px 0 36px rgba(15, 23, 42, 0.14);
 }
 
 * {
   box-sizing: border-box;
 }
 
+html,
 body {
   margin: 0;
+  padding: 0;
+  background-color: var(--bg-app);
+  color: var(--text-primary);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
 }
 
-.topbar {
-  background: #0f172a;
-  color: #f8fafc;
-  padding: 14px 24px;
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
+/* Keyboard focus accessibility */
+button:focus-visible,
+a:focus-visible,
+input:focus-visible,
+select:focus-visible {
+  outline: 2px solid var(--brand);
+  outline-offset: 2px;
 }
 
-.topbar h1 {
-  margin: 0;
-  font-size: 18px;
-}
-
-.topbar-sub {
-  font-size: 13px;
-  color: #94a3b8;
-}
-
-.container {
-  max-width: 1240px;
-  margin: 0 auto;
-  padding: 20px;
-  display: flex;
-  flex-direction: column;
-  gap: 18px;
-}
-
-.banner-error {
-  background: #fee2e2;
-  color: #991b1b;
-  border: 1px solid #fecaca;
-  padding: 10px 14px;
-  border-radius: 8px;
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-}
-
-.metrics-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
-  gap: 12px;
-}
-
-.metric-card {
-  background: #fff;
-  border: 1px solid #e2e8f0;
-  border-radius: 10px;
-  padding: 14px 16px;
-}
-
-.metric-label {
-  font-size: 12px;
-  color: #64748b;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-}
-
-.metric-value {
-  font-size: 24px;
-  font-weight: 700;
-  margin-top: 4px;
-  color: #0f172a;
-}
-
-.card {
-  background: #fff;
-  border: 1px solid #e2e8f0;
-  border-radius: 10px;
-  padding: 16px 18px;
-}
-
-.card-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: 12px;
-  gap: 10px;
-  flex-wrap: wrap;
-}
-
-.card-header h2 {
-  margin: 0;
-  font-size: 16px;
-}
-
-.grid-2 {
-  display: grid;
-  grid-template-columns: 1fr 1.25fr;
-  gap: 18px;
-}
-
-@media (max-width: 960px) {
-  .grid-2 {
-    grid-template-columns: 1fr;
+@keyframes pyflow-pulse-ring {
+  0% {
+    box-shadow: 0 0 0 0 rgba(59, 130, 246, 0.45);
+  }
+  70% {
+    box-shadow: 0 0 0 8px rgba(59, 130, 246, 0);
+  }
+  100% {
+    box-shadow: 0 0 0 0 rgba(59, 130, 246, 0);
   }
 }
 
-table {
-  width: 100%;
-  border-collapse: collapse;
-  font-size: 13px;
+.node-pulse {
+  animation: pyflow-pulse-ring 1.8s infinite;
 }
 
-th,
-td {
-  text-align: left;
-  padding: 9px 10px;
-  border-bottom: 1px solid #f1f5f9;
+@keyframes pyflow-shimmer {
+  0% {
+    opacity: 0.45;
+  }
+  50% {
+    opacity: 0.85;
+  }
+  100% {
+    opacity: 0.45;
+  }
 }
 
-th {
-  color: #64748b;
-  font-weight: 600;
-  font-size: 12px;
+.skeleton-pulse {
+  animation: pyflow-shimmer 1.4s ease-in-out infinite;
+  background-color: var(--bg-hover);
 }
 
-tr.selectable {
-  cursor: pointer;
+/* React Flow theme integration */
+.react-flow__controls {
+  background: var(--bg-surface) !important;
+  border: 1px solid var(--border) !important;
+  border-radius: var(--radius-sm) !important;
+  box-shadow: var(--shadow-sm) !important;
 }
 
-tr.selectable:hover {
-  background: #f8fafc;
+.react-flow__controls-button {
+  background: var(--bg-surface) !important;
+  border-bottom: 1px solid var(--border) !important;
+  color: var(--text-secondary) !important;
+  fill: var(--text-secondary) !important;
 }
 
-tr.selected-row {
-  background: #eff6ff;
+.react-flow__controls-button:hover {
+  background: var(--bg-hover) !important;
+  color: var(--text-primary) !important;
+  fill: var(--text-primary) !important;
 }
 
-.badge {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 3px 9px;
-  border-radius: 999px;
-  font-size: 12px;
-  font-weight: 600;
-  text-transform: capitalize;
-}
-
-.badge-success {
-  background: #dcfce7;
-  color: #166534;
-}
-
-.badge-failed {
-  background: #fee2e2;
-  color: #991b1b;
-}
-
-.badge-running,
-.badge-retrying,
-.badge-queued {
-  background: #fef9c3;
-  color: #854d0e;
-}
-
-.badge-paused {
-  background: #e2e8f0;
-  color: #475569;
-}
-
-.btn {
-  border: 1px solid #cbd5e1;
-  background: #fff;
-  color: #1e293b;
-  padding: 6px 12px;
-  border-radius: 6px;
-  font-size: 12px;
-  font-weight: 600;
-  cursor: pointer;
-}
-
-.btn:hover {
-  background: #f1f5f9;
-}
-
-.btn-primary {
-  background: #2563eb;
-  border-color: #2563eb;
-  color: #fff;
-}
-
-.btn-primary:hover {
-  background: #1d4ed8;
-}
-
-.btn-row {
-  display: flex;
-  gap: 6px;
-  flex-wrap: wrap;
-}
-
-.backfill-form {
-  display: flex;
-  gap: 8px;
-  align-items: center;
-  flex-wrap: wrap;
-  margin-top: 10px;
-  padding-top: 10px;
-  border-top: 1px solid #f1f5f9;
-  font-size: 12px;
-}
-
-.backfill-form input {
-  padding: 5px 8px;
-  border: 1px solid #cbd5e1;
-  border-radius: 6px;
-  font-size: 12px;
-}
-
-.layers-strip {
-  display: flex;
-  gap: 10px;
-  flex-wrap: wrap;
-  margin-top: 8px;
-}
-
-.layer-box {
-  background: #f8fafc;
-  border: 1px solid #e2e8f0;
-  border-radius: 8px;
-  padding: 8px 10px;
-  font-size: 12px;
-}
-
-.layer-title {
-  color: #64748b;
-  font-size: 11px;
-  margin-bottom: 4px;
-}
-
-.gantt-list {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-.gantt-row {
-  display: grid;
-  grid-template-columns: 160px 1fr 72px;
-  align-items: center;
-  gap: 10px;
-  font-size: 12px;
-  cursor: pointer;
-}
-
-.gantt-track {
-  position: relative;
-  height: 22px;
-  background: #f1f5f9;
-  border-radius: 6px;
-  overflow: hidden;
-}
-
-.gantt-bar {
-  position: absolute;
-  top: 3px;
-  bottom: 3px;
-  border-radius: 4px;
-  min-width: 6px;
-}
-
-.bar-success {
-  background: #22c55e;
-}
-
-.bar-failed {
-  background: #ef4444;
-}
-
-.bar-running,
-.bar-retrying,
-.bar-queued {
-  background: #eab308;
-}
-
-.logs-box {
-  background: #0f172a;
-  color: #e2e8f0;
-  border-radius: 8px;
-  padding: 12px;
-  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-  font-size: 12px;
-  max-height: 260px;
-  overflow-y: auto;
-  line-height: 1.5;
-}
-
-.log-ERROR {
-  color: #fca5a5;
-}
-
-.log-WARNING {
-  color: #fde047;
-}
-
-.log-INFO {
-  color: #cbd5e1;
-}
-
-.muted {
-  color: #64748b;
-  font-size: 12px;
+.react-flow__attribution {
+  display: none !important;
 }
