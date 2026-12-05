@@ -51,7 +51,7 @@ export default function Sidebar({
         </button>
       </div>
 
-      <nav className="flex-1 px-3 py-4 space-y-1" aria-label="Primary">
+      <nav className="flex-1 px-3 py-4 space-y-1.5" aria-label="Primary">
         {NAV_ITEMS.map(({ id, label, Icon }) => {
           const isActive = activePage === id;
           const badge =
@@ -69,15 +69,15 @@ export default function Sidebar({
                 onNavigate(id);
                 onCloseMobile();
               }}
-              className="w-full flex items-center justify-between px-3 py-2 rounded-[var(--radius-md)] text-sm font-medium transition-colors duration-150"
+              className="w-full flex items-center justify-between px-3.5 py-2.5 rounded-[var(--radius-md)] text-sm font-medium transition-colors duration-150"
               style={{
                 backgroundColor: isActive ? "var(--brand-soft)" : "transparent",
                 color: isActive ? "var(--brand)" : "var(--text-secondary)",
               }}
               aria-current={isActive ? "page" : undefined}
             >
-              <span className="flex items-center gap-2.5">
-                <Icon size={16} aria-hidden="true" />
+              <span className="flex items-center gap-3">
+                <Icon size={18} aria-hidden="true" />
                 <span>{label}</span>
               </span>
               {badge && (
@@ -112,7 +112,7 @@ export default function Sidebar({
     <>
       {/* Desktop sidebar */}
       <aside
-        className="hidden lg:flex lg:flex-col lg:w-60 lg:shrink-0 border-r h-screen sticky top-0"
+        className="hidden lg:flex lg:flex-col lg:w-64 lg:shrink-0 border-r h-screen sticky top-0"
         style={{
           backgroundColor: "var(--bg-surface)",
           borderColor: "var(--border)",

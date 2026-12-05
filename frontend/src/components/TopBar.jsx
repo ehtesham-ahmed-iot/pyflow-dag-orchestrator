@@ -47,7 +47,7 @@ export default function TopBar({
             onChange={(e) => onSearchChange(e.target.value)}
             placeholder="Search DAGs, runs, tasks..."
             aria-label="Search DAGs, runs, or tasks"
-            className="w-full h-8 pl-8 pr-7 rounded-[var(--radius-sm)] border text-xs transition-colors"
+            className="w-full h-9 pl-8 pr-7 rounded-[var(--radius-sm)] border text-xs transition-colors"
             style={{
               backgroundColor: "var(--bg-subtle)",
               borderColor: "var(--border)",
@@ -94,12 +94,12 @@ export default function TopBar({
         <button
           type="button"
           onClick={onRefresh}
-          className="h-8 px-2.5 rounded-[var(--radius-sm)] border inline-flex items-center gap-1.5 text-xs font-medium text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)] transition-colors"
+          className="h-9 px-3 rounded-[var(--radius-sm)] border inline-flex items-center gap-1.5 text-xs font-medium text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)] transition-colors"
           style={{ borderColor: "var(--border)" }}
           aria-label="Refresh data"
         >
           <RefreshCw
-            size={13}
+            size={14}
             className={isRefreshing ? "animate-spin" : ""}
             aria-hidden="true"
           />
@@ -109,12 +109,12 @@ export default function TopBar({
         <button
           type="button"
           onClick={onToggleTheme}
-          className="h-8 w-8 rounded-[var(--radius-sm)] border inline-flex items-center justify-center text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)] transition-colors"
+          className="h-9 w-9 rounded-[var(--radius-sm)] border inline-flex items-center justify-center text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)] transition-colors"
           style={{ borderColor: "var(--border)" }}
           aria-label={theme === "dark" ? "Switch to light mode" : "Switch to dark mode"}
           title={theme === "dark" ? "Light theme" : "Dark theme"}
         >
-          {theme === "dark" ? <Sun size={14} /> : <Moon size={14} />}
+          {theme === "dark" ? <Sun size={15} /> : <Moon size={15} />}
         </button>
       </div>
     </header>

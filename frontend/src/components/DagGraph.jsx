@@ -50,7 +50,7 @@ function DagTaskNode({ data }) {
 
   return (
     <div
-      className={`min-w-[205px] rounded-[var(--radius-md)] border-2 px-3.5 py-2.5 transition-all duration-200 cursor-pointer ${
+      className={`min-w-[225px] rounded-[var(--radius-md)] border-2 px-4 py-3 transition-all duration-200 cursor-pointer ${
         isRunning ? "node-pulse" : ""
       }`}
       style={{
@@ -133,8 +133,8 @@ export default function DagGraph({
     for (const rt of activeRun?.tasks || []) runTasksById[rt.task_id] = rt;
 
     const maxRows = Math.max(...layers.map((l) => l.length), 1);
-    const colGap = 270;
-    const rowGap = 112;
+    const colGap = 290;
+    const rowGap = 120;
 
     const builtNodes = [];
     const statusByTask = {};
