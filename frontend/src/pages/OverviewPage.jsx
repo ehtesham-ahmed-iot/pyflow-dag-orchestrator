@@ -134,7 +134,7 @@ function RunsPerDayChart({ dailyBuckets }) {
             >
               {hoveredIdx === idx && (
                 <div
-                  className="absolute -top-2 z-10 px-2.5 py-1.5 rounded-[var(--radius-sm)] border text-[11px] whitespace-nowrap pointer-events-none"
+                  className="absolute -top-2 z-10 px-2.5 py-1.5 rounded-[var(--radius-sm)] border text-[12px] whitespace-nowrap pointer-events-none"
                   style={{
                     backgroundColor: "var(--bg-elevated)",
                     borderColor: "var(--border-strong)",
@@ -186,7 +186,7 @@ function RunsPerDayChart({ dailyBuckets }) {
         {dailyBuckets.map((day) => (
           <div
             key={day.day}
-            className="flex-1 text-center text-[11px] text-[var(--text-muted)] tabular-nums truncate"
+            className="flex-1 text-center text-[12px] text-[var(--text-muted)] tabular-nums truncate"
           >
             {day.day.slice(5)}
           </div>
@@ -400,7 +400,7 @@ export default function OverviewPage({
                       </span>
                     </div>
                     <span
-                      className="text-[11px] text-[var(--text-muted)] shrink-0 inline-flex items-center gap-1"
+                      className="text-[12px] text-[var(--text-muted)] shrink-0 inline-flex items-center gap-1"
                       title={formatTimestamp(item.timestamp)}
                     >
                       <Clock size={11} />

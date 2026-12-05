@@ -79,7 +79,7 @@ export default function GanttChart({ run, selectedTaskId, onSelectTask }) {
                   {task.task_id}
                 </div>
                 {task.attempt > 1 && (
-                  <div className="text-[11px] text-[var(--status-ready)]">
+                  <div className="text-[12px] text-[var(--status-ready)]">
                     attempt {task.attempt}/{1 + (task.max_retries || 0)}
                   </div>
                 )}

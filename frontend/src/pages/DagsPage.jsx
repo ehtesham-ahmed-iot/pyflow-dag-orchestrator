@@ -123,7 +123,7 @@ export default function DagsPage({
                     <StatusBadge status={dag.is_paused ? "paused" : "active"} />
                   </div>
 
-                  <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-[11px] text-[var(--text-muted)]">
+                  <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-[12px] text-[var(--text-muted)]">
                     <span>
                       {dag.task_count} tasks • {dag.schedule || "manual"}
                     </span>
@@ -273,7 +273,7 @@ export default function DagsPage({
                   value={startDate}
                   onChange={(e) => setStartDate(e.target.value)}
                   aria-label="Backfill start date"
-                  className="h-7 px-2 rounded-[var(--radius-sm)] border text-xs"
+                  className="h-8 px-2 rounded-[var(--radius-sm)] border text-xs"
                   style={{
                     backgroundColor: "var(--bg-surface)",
                     borderColor: "var(--border)",
@@ -286,7 +286,7 @@ export default function DagsPage({
                   value={endDate}
                   onChange={(e) => setEndDate(e.target.value)}
                   aria-label="Backfill end date"
-                  className="h-7 px-2 rounded-[var(--radius-sm)] border text-xs"
+                  className="h-8 px-2 rounded-[var(--radius-sm)] border text-xs"
                   style={{
                     backgroundColor: "var(--bg-surface)",
                     borderColor: "var(--border)",
@@ -295,7 +295,7 @@ export default function DagsPage({
                 />
                 <button
                   type="submit"
-                  className="h-7 px-2.5 rounded-[var(--radius-sm)] border text-xs font-medium hover:bg-[var(--bg-hover)] transition-colors"
+                  className="h-8 px-3 rounded-[var(--radius-sm)] border text-xs font-medium hover:bg-[var(--bg-hover)] transition-colors"
                   style={{
                     backgroundColor: "var(--bg-surface)",
                     borderColor: "var(--border)",

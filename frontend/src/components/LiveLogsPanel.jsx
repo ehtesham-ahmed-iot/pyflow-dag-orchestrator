@@ -93,14 +93,14 @@ export default function LiveLogsPanel({
             <button
               type="button"
               onClick={() => onTaskFilterChange(null)}
-              className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium transition-colors"
+              className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[12px] font-medium transition-colors"
               style={{
                 backgroundColor: "var(--brand-soft)",
                 color: "var(--brand)",
               }}
             >
               <span>task: {taskFilter}</span>
-              <X size={11} />
+              <X size={12} />
             </button>
           )}
         </div>
@@ -110,7 +110,7 @@ export default function LiveLogsPanel({
             value={taskFilter || ""}
             onChange={(e) => onTaskFilterChange(e.target.value || null)}
             aria-label="Filter logs by task"
-            className="h-7 px-2 rounded-[var(--radius-sm)] border text-xs"
+            className="h-8 px-2.5 rounded-[var(--radius-sm)] border text-xs"
             style={{
               backgroundColor: "var(--bg-subtle)",
               borderColor: "var(--border)",
@@ -128,7 +128,7 @@ export default function LiveLogsPanel({
           <button
             type="button"
             onClick={() => setAutoScroll((v) => !v)}
-            className="h-7 px-2.5 rounded-[var(--radius-sm)] border inline-flex items-center gap-1.5 text-xs font-medium transition-colors"
+            className="h-8 px-2.5 rounded-[var(--radius-sm)] border inline-flex items-center gap-1.5 text-xs font-medium transition-colors"
             style={{
               backgroundColor: autoScroll ? "var(--brand-soft)" : "var(--bg-subtle)",
               borderColor: autoScroll ? "var(--brand)" : "var(--border)",
@@ -136,14 +136,14 @@ export default function LiveLogsPanel({
             }}
             aria-pressed={autoScroll}
           >
-            <ArrowDownToLine size={12} aria-hidden="true" />
+            <ArrowDownToLine size={13} aria-hidden="true" />
             <span>Auto-scroll</span>
           </button>
 
           <button
             type="button"
             onClick={() => setStreamPaused((p) => !p)}
-            className="h-7 px-2.5 rounded-[var(--radius-sm)] border inline-flex items-center gap-1.5 text-xs font-medium transition-colors"
+            className="h-8 px-2.5 rounded-[var(--radius-sm)] border inline-flex items-center gap-1.5 text-xs font-medium transition-colors"
             style={{
               backgroundColor: streamPaused ? "var(--status-ready-bg)" : "var(--bg-subtle)",
               borderColor: streamPaused ? "var(--status-ready)" : "var(--border)",
@@ -189,7 +189,7 @@ export default function LiveLogsPanel({
                   {entry.created_at ? formatTimestamp(entry.created_at) : ""}
                 </span>
                 <span
-                  className="px-1.5 py-0.2 rounded text-[10px] font-semibold shrink-0 mt-0.5"
+                  className="px-1.5 py-0.2 rounded text-[11px] font-semibold shrink-0 mt-0.5"
                   style={{ color: lvl.badgeColor, backgroundColor: lvl.badgeBg }}
                 >
                   {lvl.label}

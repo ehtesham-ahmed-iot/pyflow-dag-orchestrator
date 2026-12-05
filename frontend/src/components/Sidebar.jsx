@@ -33,10 +33,10 @@ export default function Sidebar({
         <div className="flex items-center gap-2.5">
           <PyFlowLogo size={28} />
           <div>
-            <div className="text-sm font-bold tracking-tight text-[var(--text-primary)]">
+            <div className="text-base font-bold tracking-tight text-[var(--text-primary)]">
               PyFlow
             </div>
-            <div className="text-[11px] text-[var(--text-muted)] leading-none">
+            <div className="text-xs text-[var(--text-muted)] leading-none">
               Orchestrator
             </div>
           </div>
@@ -82,7 +82,7 @@ export default function Sidebar({
               </span>
               {badge && (
                 <span
-                  className="px-1.5 py-0.5 rounded-full text-[11px] font-semibold tabular-nums"
+                  className="px-2 py-0.5 rounded-full text-[12px] font-semibold tabular-nums"
                   style={{ color: badge.color, backgroundColor: badge.bg }}
                 >
                   {badge.val}

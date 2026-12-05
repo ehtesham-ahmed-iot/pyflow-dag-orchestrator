@@ -50,7 +50,7 @@ function DagTaskNode({ data }) {
 
   return (
     <div
-      className={`min-w-[180px] rounded-[var(--radius-md)] border-2 px-3.5 py-2.5 transition-all duration-200 cursor-pointer ${
+      className={`min-w-[205px] rounded-[var(--radius-md)] border-2 px-3.5 py-2.5 transition-all duration-200 cursor-pointer ${
         isRunning ? "node-pulse" : ""
       }`}
       style={{
@@ -84,7 +84,7 @@ function DagTaskNode({ data }) {
         />
       </div>
 
-      <div className="mt-1.5 flex items-center justify-between gap-2 text-[11px]">
+      <div className="mt-1.5 flex items-center justify-between gap-2 text-[12px]">
         <span
           className="px-1.5 py-0.5 rounded font-medium capitalize"
           style={{ color: palette.dot, backgroundColor: palette.bg }}
@@ -133,8 +133,8 @@ export default function DagGraph({
     for (const rt of activeRun?.tasks || []) runTasksById[rt.task_id] = rt;
 
     const maxRows = Math.max(...layers.map((l) => l.length), 1);
-    const colGap = 250;
-    const rowGap = 104;
+    const colGap = 270;
+    const rowGap = 112;
 
     const builtNodes = [];
     const statusByTask = {};
@@ -231,7 +231,7 @@ export default function DagGraph({
           {Object.entries(NODE_THEMES).map(([key, cfg]) => (
             <span
               key={key}
-              className="inline-flex items-center gap-1.5 text-[11px] text-[var(--text-secondary)]"
+              className="inline-flex items-center gap-1.5 text-[12px] text-[var(--text-secondary)]"
             >
               <span
                 className="w-2.5 h-2.5 rounded-full inline-block"

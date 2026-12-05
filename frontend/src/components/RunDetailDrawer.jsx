@@ -94,7 +94,7 @@ export default function RunDetailDrawer({
                   borderColor: "var(--border)",
                 }}
               >
-                <div className="text-[11px] text-[var(--text-muted)]">{meta.label}</div>
+                <div className="text-[12px] text-[var(--text-muted)]">{meta.label}</div>
                 <div className="text-xs font-semibold text-[var(--text-primary)] mt-1 truncate">
                   {meta.val}
                 </div>

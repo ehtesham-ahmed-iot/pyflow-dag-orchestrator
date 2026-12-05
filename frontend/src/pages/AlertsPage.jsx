@@ -143,19 +143,19 @@ export default function AlertsPage({
                         <Clock size={12} className="text-[var(--text-muted)]" aria-hidden="true" />
                         <span>{formatTimestamp(alert.timestamp)}</span>
                       </div>
-                      <div className="text-[11px] text-[var(--text-muted)] mt-0.5">
+                      <div className="text-[12px] text-[var(--text-muted)] mt-0.5">
                         {formatTimeAgo(alert.timestamp)}
                       </div>
                     </td>
                     <td className="py-3 px-4 font-mono font-semibold text-[var(--text-primary)]">
                       {alert.dag_id}
-                      <div className="text-[11px] font-normal text-[var(--text-muted)]">
+                      <div className="text-[12px] font-normal text-[var(--text-muted)]">
                         run: {alert.run_id}
                       </div>
                     </td>
                     <td className="py-3 px-4 font-mono text-[var(--text-primary)]">
                       {alert.task_id}
-                      <div className="text-[11px] text-[var(--text-muted)] inline-flex items-center gap-1 ml-2">
+                      <div className="text-[12px] text-[var(--text-muted)] inline-flex items-center gap-1 ml-2">
                         <RotateCw size={10} aria-hidden="true" />
                         {alert.attempt}/{1 + (alert.max_retries || 0)}
                       </div>

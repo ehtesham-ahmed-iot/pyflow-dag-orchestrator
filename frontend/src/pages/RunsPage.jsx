@@ -214,7 +214,7 @@ export default function RunsPage({
                       </td>
                       <td className="py-3 px-4">
                         <span
-                          className="px-2 py-0.5 rounded text-[11px] font-medium capitalize"
+                          className="px-2 py-0.5 rounded text-[12px] font-medium capitalize"
                           style={{
                             backgroundColor: "var(--bg-elevated)",
                             color: "var(--text-secondary)",
