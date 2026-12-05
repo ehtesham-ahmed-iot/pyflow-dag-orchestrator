@@ -9,6 +9,7 @@ import MetricsPanel from "./components/MetricsPanel";
 import RunHistory from "./components/RunHistory";
 import TaskLogs from "./components/TaskLogs";
 import OverviewPage from "./pages/OverviewPage";
+import DagsPage from "./pages/DagsPage";
 
 const PAGE_TITLES = {
   overview: "Overview",
@@ -33,6 +34,7 @@ export default function App() {
 
   const [dags, setDags] = useState([]);
   const [selectedDagId, setSelectedDagId] = useState(null);
+  const [dagDetail, setDagDetail] = useState(null);
   const [runs, setRuns] = useState([]);
   const [selectedRunId, setSelectedRunId] = useState(null);
   const [selectedRun, setSelectedRun] = useState(null);
@@ -102,26 +104,50 @@ export default function App() {
   );
 
   const loadRunDetails = useCallback(async () => {
-    if (!selectedRunId) {
+    const activeRunIdForPage =
+      activePage === "dags"
+        ? runs.find((r) => r.run_id === selectedRunId && r.dag_id === selectedDagId)?.run_id ||
+          runs.find((r) => r.dag_id === selectedDagId)?.run_id ||
+          null
+        : selectedRunId;
+
+    if (!activeRunIdForPage) {
       setSelectedRun(null);
       setLogs([]);
       return;
     }
     try {
       const [runData, logData] = await Promise.all([
-        api.getRun(selectedRunId),
-        api.getRunLogs(selectedRunId, selectedTaskId),
+        api.getRun(activeRunIdForPage),
+        api.getRunLogs(activeRunIdForPage),
       ]);
       setSelectedRun(runData);
       setLogs(logData.logs || []);
     } catch {
       // handled on next poll
     }
-  }, [selectedRunId, selectedTaskId]);
+  }, [activePage, runs, selectedDagId, selectedRunId]);
+
+  const loadDagDetail = useCallback(async () => {
+    if (!selectedDagId) {
+      setDagDetail(null);
+      return;
+    }
+    try {
+      const detail = await api.getDag(selectedDagId);
+      setDagDetail(detail);
+    } catch {
+      // handled on next poll
+    }
+  }, [selectedDagId]);
 
   useEffect(() => {
     loadAll(false);
   }, [loadAll]);
+
+  useEffect(() => {
+    loadDagDetail();
+  }, [loadDagDetail]);
 
   useEffect(() => {
     loadRunDetails();
@@ -131,10 +157,11 @@ export default function App() {
     if (!pollIntervalMs) return undefined;
     const timer = setInterval(() => {
       loadAll(false);
+      loadDagDetail();
       loadRunDetails();
     }, pollIntervalMs);
     return () => clearInterval(timer);
-  }, [loadAll, loadRunDetails, pollIntervalMs]);
+  }, [loadAll, loadDagDetail, loadRunDetails, pollIntervalMs]);
 
   async function handleTrigger(dagId) {
     try {
@@ -230,6 +257,7 @@ export default function App() {
           isRefreshing={isRefreshing}
           onRefresh={() => {
             loadAll(true);
+            loadDagDetail();
             loadRunDetails();
           }}
           theme={theme}
@@ -260,6 +288,32 @@ export default function App() {
                 setActivePage("runs");
               }}
               onNavigate={setActivePage}
+            />
+          ) : activePage === "dags" ? (
+            <DagsPage
+              dags={dags}
+              selectedDagId={selectedDagId}
+              dagDetail={dagDetail}
+              runs={runs}
+              activeRun={
+                selectedRun?.dag_id === selectedDagId
+                  ? selectedRun
+                  : runs.find((r) => r.dag_id === selectedDagId) || null
+              }
+              logs={logs}
+              selectedTaskId={selectedTaskId}
+              searchQuery={searchQuery}
+              onSelectDag={(dagId) => {
+                setSelectedDagId(dagId);
+                const latestForDag = runs.find((r) => r.dag_id === dagId);
+                setSelectedRunId(latestForDag ? latestForDag.run_id : null);
+                setSelectedTaskId(null);
+              }}
+              onSelectRun={(runId) => setSelectedRunId(runId)}
+              onSelectTask={setSelectedTaskId}
+              onTrigger={handleTrigger}
+              onTogglePause={handleTogglePause}
+              onBackfill={handleBackfill}
             />
           ) : (
             <div className="space-y-5">
