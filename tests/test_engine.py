@@ -184,5 +184,5 @@ def test_failed_task_stops_downstream():
     rows = {t.task_id: t for t in saved.task_runs}
     assert rows["broken"].status == "failed"
     assert "db connection lost" in rows["broken"].error
-    assert rows["after"].status == "queued"
+    assert rows["after"].status == "upstream_failed"
     db.close()

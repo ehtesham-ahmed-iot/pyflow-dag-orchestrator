@@ -83,6 +83,21 @@ Run a quick check on the sample `sales_report` DAG:
 docker compose exec api python -m dags.sales_report
 ```
 
+## Demo Scenarios
+
+The `sales_report` DAG reads `data/orders.csv` and `data/customers.csv`, validates and merges rows into per-run files under `data/output/`, calculates total revenue and order count, and logs the summary.
+
+Use `scripts/run_scenario.py` to switch sample files in `data/samples/`, trigger `sales_report` via the REST API, wait for completion, and print the status, task attempts, total revenue, and alert status:
+
+| Scenario | Command | Expected Result |
+| --- | --- | --- |
+| `good` | `python scripts/run_scenario.py good` | Run `SUCCESS`, 3 orders, total revenue `1000.00`, no alert |
+| `changed` | `python scripts/run_scenario.py changed` | Run `SUCCESS`, 4 orders, total revenue `1400.00`, no alert |
+| `bad_amount` | `python scripts/run_scenario.py bad_amount` | `clean_and_merge` fails (`ValueError` for `O102` / `abc`), retries 2 times (3 attempts), alert dispatched, `calc_daily_totals` & `send_summary` marked `upstream_failed` |
+| `duplicates` | `python scripts/run_scenario.py duplicates` | Duplicate `order_id` dropped, run `SUCCESS`, 3 orders, total revenue `1000.00` |
+| `empty` | `python scripts/run_scenario.py empty` | Header-only CSV handled cleanly, run `SUCCESS`, 0 orders, total revenue `0.00` |
+| `missing_file` | `python scripts/run_scenario.py missing_file` | `fetch_orders` fails with `FileNotFoundError`, retries 2 times (3 attempts), alert dispatched, downstream tasks marked `upstream_failed` |
+
 ## CLI Usage
 
 Run `pyflow` inside the `api` container (or install locally with `pip install -e .`):
