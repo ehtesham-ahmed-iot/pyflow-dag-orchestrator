@@ -94,7 +94,8 @@ export default function TopBar({
         <button
           type="button"
           onClick={onRefresh}
-          className="h-9 px-3 rounded-[var(--radius-sm)] border inline-flex items-center gap-1.5 text-xs font-medium text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)] transition-colors"
+          disabled={isRefreshing}
+          className="h-9 px-3 rounded-[var(--radius-sm)] border inline-flex items-center gap-1.5 text-xs font-medium text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)] disabled:opacity-60 transition-colors"
           style={{ borderColor: "var(--border)" }}
           aria-label="Refresh data"
         >

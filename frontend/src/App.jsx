@@ -71,41 +71,38 @@ export default function App() {
     setToasts((prev) => prev.filter((t) => t.id !== id));
   }, []);
 
-  const loadAll = useCallback(
-    async (manual = false) => {
-      if (manual) setIsRefreshing(true);
-      try {
-        const [dagRes, runRes, metricsRes] = await Promise.all([
-          api.getDags(),
-          api.getRuns(null, 100),
-          api.getMetrics(),
-        ]);
+  const loadAll = useCallback(async (showErrorToast = false) => {
+    try {
+      const [dagRes, runRes, metricsRes] = await Promise.all([
+        api.getDags(),
+        api.getRuns(null, 100),
+        api.getMetrics(),
+      ]);
 
-        setDags(dagRes.dags || []);
-        setRuns(runRes.runs || []);
-        setMetrics(metricsRes);
-        setIsConnected(true);
+      setDags(dagRes.dags || []);
+      setRuns(runRes.runs || []);
+      setMetrics(metricsRes);
+      setIsConnected(true);
 
-        setSelectedDagId((prev) => {
-          if (prev && (dagRes.dags || []).some((d) => d.dag_id === prev)) return prev;
-          return dagRes.dags?.[0]?.dag_id || null;
-        });
+      setSelectedDagId((prev) => {
+        if (prev && (dagRes.dags || []).some((d) => d.dag_id === prev)) return prev;
+        return dagRes.dags?.[0]?.dag_id || null;
+      });
 
-        setSelectedRunId((prev) => {
-          const allRuns = runRes.runs || [];
-          if (prev && allRuns.some((r) => r.run_id === prev)) return prev;
-          return allRuns[0]?.run_id || null;
-        });
-      } catch (err) {
-        setIsConnected(false);
-        if (manual) addToast("Connection error", err.message, "error");
-      } finally {
-        setIsLoading(false);
-        if (manual) setIsRefreshing(false);
-      }
-    },
-    [addToast]
-  );
+      setSelectedRunId((prev) => {
+        const allRuns = runRes.runs || [];
+        if (prev && allRuns.some((r) => r.run_id === prev)) return prev;
+        return allRuns[0]?.run_id || null;
+      });
+      return true;
+    } catch (err) {
+      setIsConnected(false);
+      if (showErrorToast) addToast("Connection error", err.message, "error");
+      return false;
+    } finally {
+      setIsLoading(false);
+    }
+  }, [addToast]);
 
   const loadDagDetail = useCallback(async () => {
     if (!selectedDagId) {
@@ -166,6 +163,22 @@ export default function App() {
     }, pollIntervalMs);
     return () => clearInterval(timer);
   }, [loadAll, loadDagDetail, loadRunDetails, pollIntervalMs]);
+
+  async function handleManualRefresh() {
+    if (isRefreshing) return;
+    setIsRefreshing(true);
+    const minSpin = new Promise((resolve) => setTimeout(resolve, 400));
+    const [ok] = await Promise.all([
+      loadAll(true),
+      loadDagDetail(),
+      loadRunDetails(),
+      minSpin,
+    ]);
+    setIsRefreshing(false);
+    if (ok) {
+      addToast("Refreshed", "DAGs, runs, logs, and metrics updated", "success");
+    }
+  }
 
   async function handleTrigger(dagId) {
     try {
@@ -269,11 +282,7 @@ export default function App() {
           onSearchChange={setSearchQuery}
           isConnected={isConnected}
           isRefreshing={isRefreshing}
-          onRefresh={() => {
-            loadAll(true);
-            loadDagDetail();
-            loadRunDetails();
-          }}
+          onRefresh={handleManualRefresh}
           theme={theme}
           onToggleTheme={() => setTheme((t) => (t === "dark" ? "light" : "dark"))}
           onOpenMobileMenu={() => setMobileMenuOpen(true)}
