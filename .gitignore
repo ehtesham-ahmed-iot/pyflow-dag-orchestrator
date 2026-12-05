@@ -10,4 +10,5 @@ venv/
 *.egg-info/
 node_modules/
 dist/
+data/output/
 .DS_Store

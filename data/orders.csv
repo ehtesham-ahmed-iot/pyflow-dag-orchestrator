@@ -1,0 +1,4 @@
+order_id,customer_id,amount
+O101,C001,500
+O102,C002,300
+O103,C003,200
