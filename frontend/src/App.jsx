@@ -1,16 +1,18 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { Search, X } from "lucide-react";
 import { api } from "./api";
 import Sidebar from "./components/Sidebar";
 import TopBar from "./components/TopBar";
-import { SkeletonCard, SkeletonTable, ToastContainer } from "./components/UiPrimitives";
-import DagList from "./components/DagList";
-import GanttChart from "./components/GanttChart";
-import MetricsPanel from "./components/MetricsPanel";
-import RunHistory from "./components/RunHistory";
-import TaskLogs from "./components/TaskLogs";
-import OverviewPage from "./pages/OverviewPage";
+import {
+  SkeletonCard,
+  SkeletonTable,
+  ToastContainer,
+} from "./components/UiPrimitives";
+import AlertsPage from "./pages/AlertsPage";
 import DagsPage from "./pages/DagsPage";
+import OverviewPage from "./pages/OverviewPage";
 import RunsPage from "./pages/RunsPage";
+import SettingsPage from "./pages/SettingsPage";
 
 const PAGE_TITLES = {
   overview: "Overview",
@@ -105,6 +107,19 @@ export default function App() {
     [addToast]
   );
 
+  const loadDagDetail = useCallback(async () => {
+    if (!selectedDagId) {
+      setDagDetail(null);
+      return;
+    }
+    try {
+      const detail = await api.getDag(selectedDagId);
+      setDagDetail(detail);
+    } catch {
+      // handled on next poll
+    }
+  }, [selectedDagId]);
+
   const loadRunDetails = useCallback(async () => {
     const activeRunIdForPage =
       activePage === "dags"
@@ -129,19 +144,6 @@ export default function App() {
       // handled on next poll
     }
   }, [activePage, runs, selectedDagId, selectedRunId]);
-
-  const loadDagDetail = useCallback(async () => {
-    if (!selectedDagId) {
-      setDagDetail(null);
-      return;
-    }
-    try {
-      const detail = await api.getDag(selectedDagId);
-      setDagDetail(detail);
-    } catch {
-      // handled on next poll
-    }
-  }, [selectedDagId]);
 
   useEffect(() => {
     loadAll(false);
@@ -173,6 +175,7 @@ export default function App() {
       setSelectedTaskId(null);
       addToast("DAG triggered", `${dagId} run ${created.run_id} started`, "success");
       await loadAll(false);
+      await loadDagDetail();
       await loadRunDetails();
     } catch (err) {
       addToast("Trigger failed", err.message, "error");
@@ -189,6 +192,7 @@ export default function App() {
         addToast("DAG paused", `${dag.dag_id} triggers are now paused`, "warning");
       }
       await loadAll(false);
+      await loadDagDetail();
     } catch (err) {
       addToast("Action failed", err.message, "error");
     }
@@ -206,6 +210,7 @@ export default function App() {
         "success"
       );
       await loadAll(false);
+      await loadDagDetail();
       await loadRunDetails();
     } catch (err) {
       addToast("Backfill failed", err.message, "error");
@@ -239,6 +244,13 @@ export default function App() {
     [runs]
   );
 
+  function inspectRunInDrawer(runId, taskId = null) {
+    setSelectedRunId(runId);
+    setSelectedTaskId(taskId);
+    setRunDrawerOpen(true);
+    setActivePage("runs");
+  }
+
   return (
     <div className="min-h-screen flex bg-[var(--bg-app)] text-[var(--text-primary)]">
       <Sidebar
@@ -268,6 +280,38 @@ export default function App() {
         />
 
         <main className="flex-1 p-4 sm:p-6 max-w-7xl w-full mx-auto space-y-5">
+          {/* Mobile search input */}
+          <div className="relative sm:hidden">
+            <Search
+              size={14}
+              className="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--text-muted)] pointer-events-none"
+              aria-hidden="true"
+            />
+            <input
+              type="text"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder="Search DAGs, runs, tasks..."
+              aria-label="Search DAGs, runs, or tasks"
+              className="w-full h-9 pl-8 pr-8 rounded-[var(--radius-sm)] border text-xs"
+              style={{
+                backgroundColor: "var(--bg-surface)",
+                borderColor: "var(--border)",
+                color: "var(--text-primary)",
+              }}
+            />
+            {searchQuery && (
+              <button
+                type="button"
+                onClick={() => setSearchQuery("")}
+                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[var(--text-muted)]"
+                aria-label="Clear search"
+              >
+                <X size={13} />
+              </button>
+            )}
+          </div>
+
           {isLoading ? (
             <div className="space-y-4">
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
@@ -284,12 +328,7 @@ export default function App() {
               runs={runs}
               alerts={derivedAlerts}
               searchQuery={searchQuery}
-              onInspectRun={(runId) => {
-                setSelectedRunId(runId);
-                setSelectedTaskId(null);
-                setRunDrawerOpen(true);
-                setActivePage("runs");
-              }}
+              onInspectRun={(runId) => inspectRunInDrawer(runId)}
               onNavigate={setActivePage}
             />
           ) : activePage === "dags" ? (
@@ -339,41 +378,22 @@ export default function App() {
               onCloseDrawer={() => setRunDrawerOpen(false)}
               onSelectTask={setSelectedTaskId}
             />
+          ) : activePage === "alerts" ? (
+            <AlertsPage
+              alerts={derivedAlerts}
+              dags={dags}
+              searchQuery={searchQuery}
+              onInspectRun={inspectRunInDrawer}
+            />
           ) : (
-            <div className="space-y-5">
-              <MetricsPanel metrics={metrics} />
-              <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
-                <DagList
-                  dags={dags}
-                  selectedDagId={selectedDagId}
-                  onSelect={(id) => {
-                    setSelectedDagId(id);
-                    setSelectedTaskId(null);
-                  }}
-                  onTrigger={handleTrigger}
-                  onTogglePause={handleTogglePause}
-                  onBackfill={handleBackfill}
-                />
-                <RunHistory
-                  runs={runs}
-                  selectedRunId={selectedRunId}
-                  onSelectRun={(id) => {
-                    setSelectedRunId(id);
-                    setSelectedTaskId(null);
-                  }}
-                />
-              </div>
-              <GanttChart
-                run={selectedRun}
-                selectedTaskId={selectedTaskId}
-                onSelectTask={setSelectedTaskId}
-              />
-              <TaskLogs
-                logs={logs}
-                taskFilter={selectedTaskId}
-                onClearFilter={() => setSelectedTaskId(null)}
-              />
-            </div>
+            <SettingsPage
+              theme={theme}
+              onSetTheme={setTheme}
+              pollIntervalMs={pollIntervalMs}
+              onSetPollInterval={setPollIntervalMs}
+              isConnected={isConnected}
+              metrics={metrics}
+            />
           )}
         </main>
       </div>
