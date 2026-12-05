@@ -8,6 +8,7 @@ import GanttChart from "./components/GanttChart";
 import MetricsPanel from "./components/MetricsPanel";
 import RunHistory from "./components/RunHistory";
 import TaskLogs from "./components/TaskLogs";
+import OverviewPage from "./pages/OverviewPage";
 
 const PAGE_TITLES = {
   overview: "Overview",
@@ -247,6 +248,19 @@ export default function App() {
               </div>
               <SkeletonTable rows={5} />
             </div>
+          ) : activePage === "overview" ? (
+            <OverviewPage
+              metrics={metrics}
+              runs={runs}
+              alerts={derivedAlerts}
+              searchQuery={searchQuery}
+              onInspectRun={(runId) => {
+                setSelectedRunId(runId);
+                setSelectedTaskId(null);
+                setActivePage("runs");
+              }}
+              onNavigate={setActivePage}
+            />
           ) : (
             <div className="space-y-5">
               <MetricsPanel metrics={metrics} />
