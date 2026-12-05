@@ -1,12 +1,23 @@
+import { Timer } from "lucide-react";
+import { EmptyState } from "./UiPrimitives";
+import { formatDuration } from "../utils/format";
+
+const BAR_COLORS = {
+  success: "var(--status-success)",
+  failed: "var(--status-failed)",
+  running: "var(--status-running)",
+  retrying: "var(--status-ready)",
+  queued: "var(--status-waiting)",
+};
+
 export default function GanttChart({ run, selectedTaskId, onSelectTask }) {
   if (!run || !run.tasks || run.tasks.length === 0) {
     return (
-      <div className="card">
-        <div className="card-header">
-          <h2>Task Timeline (Gantt)</h2>
-        </div>
-        <p className="muted">Select a run to inspect task timings.</p>
-      </div>
+      <EmptyState
+        icon={Timer}
+        title="No task timings"
+        description="Select a run with task records to view its execution Gantt timeline."
+      />
     );
   }
 
@@ -21,15 +32,15 @@ export default function GanttChart({ run, selectedTaskId, onSelectTask }) {
   const totalMs = Math.max(runEnd - runStart, 10);
 
   return (
-    <div className="card">
-      <div className="card-header">
-        <h2>Task Timeline (Gantt) — {run.run_id}</h2>
-        <span className="muted">
-          Total: {(totalMs / 1000).toFixed(3)}s (click a task to filter logs)
+    <div className="space-y-3">
+      <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[var(--text-secondary)]">
+        <span>Click any bar to filter task logs</span>
+        <span className="font-mono tabular-nums text-[var(--text-muted)]">
+          Window: {formatDuration(totalMs / 1000)}
         </span>
       </div>
 
-      <div className="gantt-list">
+      <div className="space-y-2">
         {run.tasks.map((task) => {
           const tStart = task.started_at
             ? new Date(task.started_at).getTime()
@@ -48,34 +59,57 @@ export default function GanttChart({ run, selectedTaskId, onSelectTask }) {
             3,
             Math.min(100 - leftPct, ((tEnd - tStart) / totalMs) * 100)
           );
+          const isSelected = selectedTaskId === task.task_id;
+          const barColor = BAR_COLORS[task.status] || BAR_COLORS.queued;
 
           return (
-            <div
+            <button
               key={task.id}
-              className="gantt-row"
+              type="button"
               onClick={() =>
-                onSelectTask(selectedTaskId === task.task_id ? null : task.task_id)
+                onSelectTask(isSelected ? null : task.task_id)
               }
+              className="w-full grid grid-cols-12 items-center gap-3 p-1.5 rounded-[var(--radius-sm)] text-left transition-colors hover:bg-[var(--bg-hover)]"
+              style={{
+                backgroundColor: isSelected ? "var(--brand-soft)" : "transparent",
+              }}
             >
-              <div>
-                <strong>{task.task_id}</strong>
+              <div className="col-span-5 sm:col-span-4 min-w-0">
+                <div className="text-xs font-mono font-medium text-[var(--text-primary)] truncate">
+                  {task.task_id}
+                </div>
                 {task.attempt > 1 && (
-                  <span className="muted"> (try {task.attempt})</span>
+                  <div className="text-[11px] text-[var(--status-ready)]">
+                    attempt {task.attempt}/{1 + (task.max_retries || 0)}
+                  </div>
                 )}
               </div>
-              <div className="gantt-track">
+
+              <div className="col-span-5 sm:col-span-6">
                 <div
-                  className={`gantt-bar bar-${task.status}`}
-                  style={{ left: `${leftPct}%`, width: `${widthPct}%` }}
-                  title={`${task.task_id}: ${task.status}`}
-                />
+                  className="relative h-5 rounded-md overflow-hidden"
+                  style={{ backgroundColor: "var(--bg-elevated)" }}
+                >
+                  <div
+                    className={`absolute top-1 bottom-1 rounded transition-all duration-200 ${
+                      task.status === "running" ? "animate-pulse" : ""
+                    }`}
+                    style={{
+                      left: `${leftPct}%`,
+                      width: `${widthPct}%`,
+                      backgroundColor: barColor,
+                    }}
+                    title={`${task.task_id} (${task.status})`}
+                  />
+                </div>
               </div>
-              <div className="muted">
+
+              <div className="col-span-2 text-right text-xs font-mono tabular-nums text-[var(--text-secondary)]">
                 {task.duration_seconds != null
-                  ? `${Math.round(task.duration_seconds * 1000)}ms`
+                  ? formatDuration(task.duration_seconds)
                   : task.status}
               </div>
-            </div>
+            </button>
           );
         })}
       </div>

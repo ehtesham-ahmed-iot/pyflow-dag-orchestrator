@@ -10,6 +10,7 @@ import RunHistory from "./components/RunHistory";
 import TaskLogs from "./components/TaskLogs";
 import OverviewPage from "./pages/OverviewPage";
 import DagsPage from "./pages/DagsPage";
+import RunsPage from "./pages/RunsPage";
 
 const PAGE_TITLES = {
   overview: "Overview",
@@ -38,6 +39,7 @@ export default function App() {
   const [runs, setRuns] = useState([]);
   const [selectedRunId, setSelectedRunId] = useState(null);
   const [selectedRun, setSelectedRun] = useState(null);
+  const [runDrawerOpen, setRunDrawerOpen] = useState(false);
   const [selectedTaskId, setSelectedTaskId] = useState(null);
   const [logs, setLogs] = useState([]);
   const [metrics, setMetrics] = useState(null);
@@ -285,6 +287,7 @@ export default function App() {
               onInspectRun={(runId) => {
                 setSelectedRunId(runId);
                 setSelectedTaskId(null);
+                setRunDrawerOpen(true);
                 setActivePage("runs");
               }}
               onNavigate={setActivePage}
@@ -314,6 +317,27 @@ export default function App() {
               onTrigger={handleTrigger}
               onTogglePause={handleTogglePause}
               onBackfill={handleBackfill}
+            />
+          ) : activePage === "runs" ? (
+            <RunsPage
+              runs={runs}
+              dags={dags}
+              drawerRun={
+                selectedRun?.run_id === selectedRunId
+                  ? selectedRun
+                  : runs.find((r) => r.run_id === selectedRunId) || null
+              }
+              drawerOpen={runDrawerOpen}
+              logs={logs}
+              selectedTaskId={selectedTaskId}
+              searchQuery={searchQuery}
+              onOpenRun={(runId) => {
+                setSelectedRunId(runId);
+                setSelectedTaskId(null);
+                setRunDrawerOpen(true);
+              }}
+              onCloseDrawer={() => setRunDrawerOpen(false)}
+              onSelectTask={setSelectedTaskId}
             />
           ) : (
             <div className="space-y-5">
