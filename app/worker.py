@@ -135,13 +135,29 @@ def execute_task_job(
             task_run.finished_at = utcnow()
             db.commit()
 
-            alert_handler(
+            alert_result = alert_handler(
                 dag_id=dag.dag_id,
                 dag_run_id=job["dag_run_id"],
                 task_id=task.task_id,
                 attempt=task_run.attempt,
                 error=str(exc),
             )
+            channels = (
+                ", ".join(alert_result.get("channels", ["log"]))
+                if isinstance(alert_result, dict)
+                else "mock"
+            )
+            db.add(
+                TaskLogModel(
+                    task_run_id=task_run.id,
+                    level="ERROR",
+                    message=(
+                        f"ALERT dispatched ({channels}) for "
+                        f"{dag.dag_id}.{task.task_id}: {exc}"
+                    ),
+                )
+            )
+            db.commit()
             enqueue_ready_tasks(db, job["dag_run_id"], dag, queue)
             return True
     finally:

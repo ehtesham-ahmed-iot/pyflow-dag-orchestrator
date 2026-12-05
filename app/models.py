@@ -17,6 +17,9 @@ class TaskStatus(str, enum.Enum):
     RETRYING = "retrying"
 
 
+UPSTREAM_FAILED_STATUS = "upstream_failed"
+
+
 class RunStatus(str, enum.Enum):
     QUEUED = "queued"
     RUNNING = "running"

@@ -1,4 +1,5 @@
 import {
+  Ban,
   CheckCircle2,
   Clock,
   Loader2,
@@ -18,6 +19,11 @@ const STATUS_STYLES = {
     color: "var(--status-failed)",
     bg: "var(--status-failed-bg)",
     Icon: XCircle,
+  },
+  upstream_failed: {
+    color: "var(--status-waiting)",
+    bg: "var(--status-waiting-bg)",
+    Icon: Ban,
   },
   running: {
     color: "var(--status-running)",

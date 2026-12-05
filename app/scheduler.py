@@ -3,7 +3,15 @@ from typing import Optional
 import uuid
 from sqlalchemy.orm import Session
 from app.dag import DAG
-from app.models import DagModel, DagRunModel, RunStatus, TaskRunModel, TaskStatus, utcnow
+from app.models import (
+    DagModel,
+    DagRunModel,
+    RunStatus,
+    TaskRunModel,
+    TaskStatus,
+    UPSTREAM_FAILED_STATUS,
+    utcnow,
+)
 from app.resolver import topological_sort
 
 
@@ -101,9 +109,6 @@ def enqueue_ready_tasks(db: Session, dag_run_id: str, dag: DAG, queue) -> list[s
     by_task_id = {row.task_id: row for row in task_rows}
 
     statuses = {row.status for row in task_rows}
-    has_active = any(
-        s in (TaskStatus.RUNNING.value, TaskStatus.RETRYING.value) for s in statuses
-    )
 
     # Check if all tasks finished successfully
     if task_rows and all(row.status == TaskStatus.SUCCESS.value for row in task_rows):
@@ -112,12 +117,33 @@ def enqueue_ready_tasks(db: Session, dag_run_id: str, dag: DAG, queue) -> list[s
         db.commit()
         return []
 
-    # Do not enqueue new tasks if any task failed; finish the run once active ones stop
-    if TaskStatus.FAILED.value in statuses:
+    # Mark downstream tasks of any failed task as upstream_failed and finish once active ones stop
+    if TaskStatus.FAILED.value in statuses or UPSTREAM_FAILED_STATUS in statuses:
+        changed = True
+        while changed:
+            changed = False
+            for row in task_rows:
+                if row.status != TaskStatus.QUEUED.value or row.attempt > 0:
+                    continue
+                task_def = dag.tasks.get(row.task_id)
+                if task_def is None:
+                    continue
+                if any(
+                    by_task_id[parent_id].status
+                    in (TaskStatus.FAILED.value, UPSTREAM_FAILED_STATUS)
+                    for parent_id in task_def.depends_on
+                ):
+                    row.status = UPSTREAM_FAILED_STATUS
+                    changed = True
+
+        has_active = any(
+            row.status in (TaskStatus.RUNNING.value, TaskStatus.RETRYING.value)
+            for row in task_rows
+        )
         if not has_active:
             dag_run.status = RunStatus.FAILED.value
             dag_run.finished_at = utcnow()
-            db.commit()
+        db.commit()
         return []
 
     enqueued: list[str] = []
