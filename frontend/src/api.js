@@ -41,4 +41,8 @@ export const api = {
     return request(`/runs/${runId}/logs${q}`);
   },
   getMetrics: () => request("/metrics"),
+  getSamples: () => request("/samples"),
+  getSample: (name) => request(`/samples/${encodeURIComponent(name)}`),
+  runSample: (name) =>
+    request(`/samples/${encodeURIComponent(name)}/run`, { method: "POST" }),
 };

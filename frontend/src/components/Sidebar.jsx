@@ -1,6 +1,7 @@
 import {
   Activity,
   Bell,
+  Database,
   GitBranch,
   LayoutDashboard,
   Settings,
@@ -12,6 +13,7 @@ const NAV_ITEMS = [
   { id: "overview", label: "Overview", Icon: LayoutDashboard },
   { id: "dags", label: "DAGs", Icon: GitBranch },
   { id: "runs", label: "Runs", Icon: Activity },
+  { id: "data", label: "Data", Icon: Database },
   { id: "alerts", label: "Alerts", Icon: Bell },
   { id: "settings", label: "Settings", Icon: Settings },
 ];

@@ -1,4 +1,8 @@
+import csv
 from datetime import datetime
+import os
+from pathlib import Path
+import shutil
 from typing import Optional
 from fastapi import APIRouter, Depends, HTTPException, Request, status
 from sqlalchemy.orm import Session
@@ -345,4 +349,112 @@ def get_metrics(request: Request, db: Session = Depends(get_db)):
         "running_runs": sum(1 for r in runs if r.status == "running"),
         "avg_run_duration_seconds": avg_run_duration,
         "task_metrics": task_metrics,
+    }
+
+
+def _is_demo_mode() -> bool:
+    env_val = os.getenv("DEMO_MODE")
+    if env_val is not None:
+        return env_val.lower() in ("1", "true", "yes")
+    return settings.demo_mode
+
+
+def _data_dir() -> Path:
+    return Path(os.getenv("PYFLOW_DATA_DIR", settings.data_dir))
+
+
+def _resolve_sample_path(name: str) -> Path:
+    if (
+        not name
+        or "\x00" in name
+        or "/" in name
+        or "\\" in name
+        or ".." in name
+        or not name.lower().endswith(".csv")
+        or Path(name).name != name
+    ):
+        raise HTTPException(status_code=400, detail="Invalid sample file name")
+
+    samples_dir = (_data_dir() / "samples").resolve()
+    target = (samples_dir / name).resolve()
+    if target.parent != samples_dir:
+        raise HTTPException(status_code=400, detail="Invalid sample file path")
+    if not target.is_file():
+        raise HTTPException(status_code=404, detail=f"Sample '{name}' not found")
+    return target
+
+
+@router.get("/samples")
+def list_samples():
+    samples_dir = _data_dir() / "samples"
+    items = []
+    if samples_dir.is_dir():
+        for file_path in sorted(samples_dir.glob("*.csv")):
+            if not file_path.is_file():
+                continue
+            with file_path.open("r", encoding="utf-8", newline="") as f:
+                total_lines = sum(1 for _ in csv.reader(f))
+            items.append(
+                {
+                    "name": file_path.name,
+                    "row_count": max(0, total_lines - 1),
+                    "size_bytes": file_path.stat().st_size,
+                }
+            )
+    return {"demo_mode": _is_demo_mode(), "samples": items}
+
+
+@router.get("/samples/{name:path}")
+def preview_sample(name: str):
+    target = _resolve_sample_path(name)
+    with target.open("r", encoding="utf-8", newline="") as f:
+        reader = csv.DictReader(f)
+        columns = list(reader.fieldnames or [])
+        preview_rows: list[dict] = []
+        total_rows = 0
+        for row in reader:
+            total_rows += 1
+            if len(preview_rows) < 50:
+                preview_rows.append(dict(row))
+
+    return {
+        "name": target.name,
+        "size_bytes": target.stat().st_size,
+        "columns": columns,
+        "total_rows": total_rows,
+        "rows": preview_rows,
+    }
+
+
+@router.post("/samples/{name:path}/run", status_code=status.HTTP_201_CREATED)
+def run_sample_scenario(
+    name: str,
+    request: Request,
+    db: Session = Depends(get_db),
+    queue=Depends(get_queue),
+):
+    if not _is_demo_mode():
+        raise HTTPException(
+            status_code=403, detail="Running samples requires DEMO_MODE=true"
+        )
+
+    target = _resolve_sample_path(name)
+    dag = get_dag_registry(request).get("sales_report")
+    if dag is None:
+        raise HTTPException(status_code=404, detail="DAG 'sales_report' not found")
+
+    orders_dest = _data_dir() / "orders.csv"
+    orders_dest.parent.mkdir(parents=True, exist_ok=True)
+    shutil.copyfile(target, orders_dest)
+
+    try:
+        run = create_dag_run(db, dag, queue, trigger_type="manual")
+    except DagPausedError as exc:
+        raise HTTPException(status_code=409, detail=str(exc))
+    except (CycleError, ValueError) as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+
+    return {
+        "sample": target.name,
+        "run": _serialize_run(run, include_tasks=True),
     }

@@ -12,6 +12,8 @@ class Settings:
     alert_email_to: str = os.getenv("ALERT_EMAIL_TO", "")
     smtp_host: str = os.getenv("SMTP_HOST", "")
     smtp_port: int = int(os.getenv("SMTP_PORT", "587"))
+    data_dir: str = os.getenv("PYFLOW_DATA_DIR", "data")
+    demo_mode: bool = os.getenv("DEMO_MODE", "false").lower() in ("1", "true", "yes")
 
 
 settings = Settings()

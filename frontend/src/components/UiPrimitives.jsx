@@ -1,4 +1,4 @@
-import { AlertCircle, CheckCircle2, Info, X } from "lucide-react";
+import { AlertCircle, ArrowUpRight, CheckCircle2, Info, X } from "lucide-react";
 
 export function ToastContainer({ toasts, onDismiss }) {
   if (!toasts || toasts.length === 0) return null;
@@ -43,6 +43,20 @@ export function ToastContainer({ toasts, onDismiss }) {
                 <div className="text-xs text-[var(--text-secondary)] mt-0.5 break-words">
                   {toast.message}
                 </div>
+              )}
+              {toast.actionLabel && toast.onAction && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    toast.onAction();
+                    onDismiss(toast.id);
+                  }}
+                  className="mt-1.5 inline-flex items-center gap-1 text-xs font-semibold hover:underline"
+                  style={{ color: "var(--brand)" }}
+                >
+                  <span>{toast.actionLabel}</span>
+                  <ArrowUpRight size={13} aria-hidden="true" />
+                </button>
               )}
             </div>
             <button

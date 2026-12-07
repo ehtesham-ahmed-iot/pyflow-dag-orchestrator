@@ -9,6 +9,7 @@ services:
       DATABASE_URL: postgresql://pyflow:pyflow@postgres:5432/pyflow
       REDIS_URL: redis://redis:6379/0
       PYFLOW_DATA_DIR: /app/data
+      DEMO_MODE: "true"
     depends_on:
       postgres:
         condition: service_healthy

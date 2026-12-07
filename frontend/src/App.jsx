@@ -10,6 +10,7 @@ import {
 } from "./components/UiPrimitives";
 import AlertsPage from "./pages/AlertsPage";
 import DagsPage from "./pages/DagsPage";
+import DataPage from "./pages/DataPage";
 import OverviewPage from "./pages/OverviewPage";
 import RunsPage from "./pages/RunsPage";
 import SettingsPage from "./pages/SettingsPage";
@@ -18,6 +19,7 @@ const PAGE_TITLES = {
   overview: "Overview",
   dags: "DAGs",
   runs: "Runs",
+  data: "Data",
   alerts: "Alerts",
   settings: "Settings",
 };
@@ -59,12 +61,12 @@ export default function App() {
     }
   }, [theme]);
 
-  const addToast = useCallback((title, message = "", type = "success") => {
+  const addToast = useCallback((title, message = "", type = "success", extra = {}) => {
     const id = `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
-    setToasts((prev) => [...prev.slice(-3), { id, title, message, type }]);
+    setToasts((prev) => [...prev.slice(-3), { id, title, message, type, ...extra }]);
     setTimeout(() => {
       setToasts((prev) => prev.filter((t) => t.id !== id));
-    }, 4000);
+    }, 5500);
   }, []);
 
   const dismissToast = useCallback((id) => {
@@ -386,6 +388,13 @@ export default function App() {
               }}
               onCloseDrawer={() => setRunDrawerOpen(false)}
               onSelectTask={setSelectedTaskId}
+            />
+          ) : activePage === "data" ? (
+            <DataPage
+              searchQuery={searchQuery}
+              onToast={addToast}
+              onInspectRun={(runId) => inspectRunInDrawer(runId)}
+              onRefreshAll={() => loadAll(false)}
             />
           ) : activePage === "alerts" ? (
             <AlertsPage
