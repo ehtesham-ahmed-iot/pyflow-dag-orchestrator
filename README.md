@@ -136,6 +136,9 @@ docker compose exec api pyflow backfill sales_report --start 2026-01-01 --end 20
 | `GET` | `/runs/{run_id}` | Get run status, task timings, and attempts |
 | `GET` | `/runs/{run_id}/logs` | Get task logs (optional `?task_id=`) |
 | `GET` | `/metrics` | Aggregate run counts and per-task duration metrics |
+| `GET` | `/samples` | List sample CSV files in `data/samples` with row count and size |
+| `GET` | `/samples/{name}` | Preview up to 50 rows of a sample CSV file |
+| `POST` | `/samples/{name}/run` | Copy sample to `data/orders.csv` and trigger `sales_report` (`DEMO_MODE=true`) |
 
 ## Test & Benchmark Results
 
@@ -145,7 +148,7 @@ docker compose exec api pytest -v
 ```
 
 Latest verified run:
-- **Unit & integration tests**: `33 passed` in `5.96s` (DAG validation, topological sort & cycle detection, DB models, parallel & sequential execution, exponential backoff retries, alerting, pause/resume, 7-day backfill, REST API, and CLI).
-- **Frontend production build**: `npm run build` (`vite build`) completed in `772ms` with 37 modules bundled.
+- **Unit & integration tests**: `45 passed` in `7.39s` (DAG validation, topological sort & cycle detection, DB models, parallel & sequential execution, exponential backoff retries, alerting, pause/resume, 7-day backfill, REST API, CLI, CSV scenario runs, and `/samples` path-traversal/demo-mode tests).
+- **Frontend production build**: `npm run build` (`vite build`) completed in `5.98s` with 1624 modules bundled.
 - **Single `sales_report` run** (5 tasks across 4 waves, `fetch_orders` & `fetch_customers` in parallel): `0.51s` DB duration (`0.564s` end-to-end API trigger to completion).
 - **7-day backfill** (`2026-01-01` to `2026-01-07`, 7 DAG runs / 35 task runs): completed in `0.86s` across the 4-worker pool.
