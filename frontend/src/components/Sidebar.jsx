@@ -94,19 +94,6 @@ export default function Sidebar({
           );
         })}
       </nav>
-
-      <div
-        className="p-3 m-3 rounded-[var(--radius-md)] border text-xs"
-        style={{
-          backgroundColor: "var(--bg-subtle)",
-          borderColor: "var(--border)",
-        }}
-      >
-        <div className="font-medium text-[var(--text-primary)]">Runtime Engine</div>
-        <div className="text-[var(--text-muted)] mt-0.5">
-          FastAPI + Redis + PostgreSQL
-        </div>
-      </div>
     </div>
   );
 
