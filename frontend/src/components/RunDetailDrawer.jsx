@@ -199,11 +199,12 @@ export default function RunDetailDrawer({
 
           <LiveLogsPanel
             logs={logs}
+            run={run}
             taskIds={taskIds}
             taskFilter={selectedTaskId}
             onTaskFilterChange={onSelectTask}
             runId={run.run_id}
-            maxHeightClass="h-60"
+            maxHeightClass="h-64"
           />
         </div>
       </aside>

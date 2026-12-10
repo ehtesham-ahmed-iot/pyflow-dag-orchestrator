@@ -2,6 +2,8 @@ from concurrent.futures import ThreadPoolExecutor
 from contextlib import redirect_stderr, redirect_stdout
 import io
 import signal
+import sys
+import threading
 import time
 from typing import Callable, Optional
 from sqlalchemy.orm import sessionmaker
@@ -18,6 +20,30 @@ from app.scheduler import enqueue_ready_tasks
 def compute_backoff(base_delay: float, attempt: int) -> float:
     """Exponential backoff formula: base * (2 ^ attempt)."""
     return base_delay * (2**attempt)
+
+
+class _ThreadLocalStream:
+    """Routes stdout/stderr per worker thread so parallel tasks do not mix logs."""
+
+    def __init__(self, fallback):
+        self._fallback = fallback
+        self._local = threading.local()
+
+    def set_buffer(self, buf: Optional[io.StringIO]) -> None:
+        self._local.buf = buf
+
+    def write(self, data: str) -> int:
+        buf = getattr(self._local, "buf", None)
+        if buf is not None:
+            return buf.write(data)
+        return self._fallback.write(data)
+
+    def flush(self) -> None:
+        buf = getattr(self._local, "buf", None)
+        if buf is not None:
+            buf.flush()
+        else:
+            self._fallback.flush()
 
 
 def execute_task_job(
@@ -44,6 +70,13 @@ def execute_task_job(
         task_run.status = TaskStatus.RUNNING.value
         task_run.attempt += 1
         task_run.started_at = task_run.started_at or utcnow()
+        db.add(
+            TaskLogModel(
+                task_run_id=task_run.id,
+                level="INFO",
+                message=f"Worker picked up task '{task.task_id}' from the Redis queue; attempt {task_run.attempt}",
+            )
+        )
         db.commit()
 
         buf = io.StringIO()
@@ -56,8 +89,19 @@ def execute_task_job(
         }
 
         try:
-            with redirect_stdout(buf), redirect_stderr(buf):
-                task.run(context)
+            if isinstance(sys.stdout, _ThreadLocalStream):
+                sys.stdout.set_buffer(buf)
+                if isinstance(sys.stderr, _ThreadLocalStream):
+                    sys.stderr.set_buffer(buf)
+                try:
+                    task.run(context)
+                finally:
+                    sys.stdout.set_buffer(None)
+                    if isinstance(sys.stderr, _ThreadLocalStream):
+                        sys.stderr.set_buffer(None)
+            else:
+                with redirect_stdout(buf), redirect_stderr(buf):
+                    task.run(context)
 
             output = buf.getvalue().strip()
             if output:
@@ -81,6 +125,13 @@ def execute_task_job(
             task_run.status = TaskStatus.SUCCESS.value
             task_run.error = None
             task_run.finished_at = utcnow()
+            db.add(
+                TaskLogModel(
+                    task_run_id=task_run.id,
+                    level="INFO",
+                    message=f"Task '{task.task_id}' completed successfully",
+                )
+            )
             db.commit()
 
             enqueue_ready_tasks(db, job["dag_run_id"], dag, queue)
@@ -203,6 +254,11 @@ def run_worker_forever(max_workers: int = 4) -> None:
 
     signal.signal(signal.SIGINT, _stop)
     signal.signal(signal.SIGTERM, _stop)
+
+    if not isinstance(sys.stdout, _ThreadLocalStream):
+        sys.stdout = _ThreadLocalStream(sys.stdout)
+    if not isinstance(sys.stderr, _ThreadLocalStream):
+        sys.stderr = _ThreadLocalStream(sys.stderr)
 
     print(f"PyFlow worker started (max_workers={max_workers}, dags={list(dags.keys())})")
     with ThreadPoolExecutor(max_workers=max_workers) as pool:

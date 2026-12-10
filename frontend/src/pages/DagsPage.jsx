@@ -318,6 +318,7 @@ export default function DagsPage({
 
         <LiveLogsPanel
           logs={logs}
+          run={activeRun}
           taskIds={taskIds}
           taskFilter={selectedTaskId}
           onTaskFilterChange={onSelectTask}

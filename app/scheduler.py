@@ -7,6 +7,7 @@ from app.models import (
     DagModel,
     DagRunModel,
     RunStatus,
+    TaskLogModel,
     TaskRunModel,
     TaskStatus,
     UPSTREAM_FAILED_STATUS,
@@ -93,6 +94,21 @@ def create_dag_run(
     db.commit()
     db.refresh(dag_run)
 
+    task_runs = (
+        db.query(TaskRunModel)
+        .filter(TaskRunModel.dag_run_id == run_id)
+        .all()
+    )
+    for task_run in task_runs:
+        db.add(
+            TaskLogModel(
+                task_run_id=task_run.id,
+                level="INFO",
+                message=f"Workflow run started for '{dag.dag_id}'; scheduler is checking dependencies for task '{task_run.task_id}'",
+            )
+        )
+    db.commit()
+
     enqueue_ready_tasks(db, run_id, dag, queue)
     return dag_run
 
@@ -134,6 +150,13 @@ def enqueue_ready_tasks(db: Session, dag_run_id: str, dag: DAG, queue) -> list[s
                     for parent_id in task_def.depends_on
                 ):
                     row.status = UPSTREAM_FAILED_STATUS
+                    db.add(
+                        TaskLogModel(
+                            task_run_id=row.id,
+                            level="ERROR",
+                            message=f"Task '{row.task_id}' marked upstream_failed because a dependency failed",
+                        )
+                    )
                     changed = True
 
         has_active = any(
@@ -159,6 +182,15 @@ def enqueue_ready_tasks(db: Session, dag_run_id: str, dag: DAG, queue) -> list[s
             by_task_id[parent_id].status == TaskStatus.SUCCESS.value
             for parent_id in task_def.depends_on
         )
+        dependency_names = ", ".join(task_def.depends_on) if task_def.depends_on else "none"
+        dependency_status = "satisfied" if parents_done else "waiting"
+        db.add(
+            TaskLogModel(
+                task_run_id=row.id,
+                level="INFO",
+                message=f"Scheduler checked dependencies for task '{row.task_id}': {dependency_names}; status={dependency_status}",
+            )
+        )
         if parents_done and queue.claim_task(dag_run_id, row.task_id):
             queue.push(
                 {
@@ -173,6 +205,14 @@ def enqueue_ready_tasks(db: Session, dag_run_id: str, dag: DAG, queue) -> list[s
                     ),
                 }
             )
+            db.add(
+                TaskLogModel(
+                    task_run_id=row.id,
+                    level="INFO",
+                    message=f"Task '{row.task_id}' entered the Redis task queue",
+                )
+            )
             enqueued.append(row.task_id)
 
+    db.commit()
     return enqueued
