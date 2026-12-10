@@ -62,7 +62,8 @@ app.include_router(router)
 def read_root():
     return {"message": "hello from pyflow", "env": settings.app_env}
 
-
-@app.get("/health")
-def health_check():
+@app.api_route("/health", methods=["GET", "HEAD"])
+def health():
     return {"status": "ok"}
+
+
