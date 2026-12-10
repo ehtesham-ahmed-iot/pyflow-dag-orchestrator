@@ -236,7 +236,9 @@ def process_one(
     )
 
 
-def run_worker_forever(max_workers: int = 4) -> None:
+def run_worker_forever(
+    max_workers: int = 4, stop_event: Optional[threading.Event] = None
+) -> None:
     init_db()
     dags = load_dags()
     db = SessionLocal()
@@ -252,8 +254,9 @@ def run_worker_forever(max_workers: int = 4) -> None:
         nonlocal running
         running = False
 
-    signal.signal(signal.SIGINT, _stop)
-    signal.signal(signal.SIGTERM, _stop)
+    if threading.current_thread() is threading.main_thread():
+        signal.signal(signal.SIGINT, _stop)
+        signal.signal(signal.SIGTERM, _stop)
 
     if not isinstance(sys.stdout, _ThreadLocalStream):
         sys.stdout = _ThreadLocalStream(sys.stdout)
@@ -262,7 +265,7 @@ def run_worker_forever(max_workers: int = 4) -> None:
 
     print(f"PyFlow worker started (max_workers={max_workers}, dags={list(dags.keys())})")
     with ThreadPoolExecutor(max_workers=max_workers) as pool:
-        while running:
+        while running and not (stop_event and stop_event.is_set()):
             job = queue.pop(timeout=1)
             if job is None:
                 continue

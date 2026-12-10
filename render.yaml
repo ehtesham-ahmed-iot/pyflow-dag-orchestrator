@@ -1,0 +1,35 @@
+services:
+  - type: web
+    name: pyflow-api
+    runtime: docker
+    plan: free
+    healthCheckPath: /health
+    envVars:
+      - key: APP_ENV
+        value: production
+      - key: PYFLOW_DATA_DIR
+        value: /app/data
+      - key: DEMO_MODE
+        value: "true"
+      - key: EMBEDDED_WORKER
+        value: "true"
+      - key: CORS_ORIGINS
+        value: "*"
+      - key: DATABASE_URL
+        fromDatabase:
+          name: pyflow-db
+          property: connectionString
+      - key: REDIS_URL
+        fromService:
+          type: keyvalue
+          name: pyflow-redis
+          property: connectionString
+
+  - type: keyvalue
+    name: pyflow-redis
+    plan: free
+    ipAllowList: []
+
+databases:
+  - name: pyflow-db
+    plan: free
